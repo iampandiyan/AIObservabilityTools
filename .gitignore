@@ -1,0 +1,21 @@
+# Downloaded tools and Python environments
+tools/downloads/
+Code/demo/tools/
+.venv/
+
+# Build and run output
+target/
+data/
+logs/
+.run/
+__pycache__/
+*.pyc
+*.log
+*.tmp
+
+# Editor and system files
+.idea/
+.vscode/
+Thumbs.db
+desktop.ini
+.env
