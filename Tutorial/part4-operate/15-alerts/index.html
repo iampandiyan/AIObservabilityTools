@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>15. Create alerts</title>
+<link rel="stylesheet" href="../../assets/style.css"><script src="../../assets/app.js" defer></script><script src="../../assets/play.js" defer></script></head>
+<body><nav><b>AI Observability</b><a href="../../00-README-setup-and-roadmap.html" class="">Start here</a><a href="../../part0-start/00-manual-installation/index.html" class="">00. Manual installation</a><a href="../../part0-start/01-the-demo-app/index.html" class="">01. Run the demo application</a><a href="../../part1-build-the-app/02-order-service/index.html" class="">02. Build the order service</a><a href="../../part1-build-the-app/03-ai-assistant/index.html" class="">03. Build the AI assistant</a><a href="../../part1-build-the-app/04-queue-and-worker/index.html" class="">04. Add a queue and a worker</a><a href="../../part2-metrics/05-prometheus/index.html" class="">05. Collect metrics with Prometheus</a><a href="../../part2-metrics/06-java-metrics/index.html" class="">06. Add metrics to Java</a><a href="../../part2-metrics/07-python-metrics/index.html" class="">07. Add metrics to Python</a><a href="../../part2-metrics/08-promql/index.html" class="">08. Query metrics with PromQL</a><a href="../../part3-traces/09-tempo-and-grafana/index.html" class="">09. Set up Tempo and Grafana</a><a href="../../part3-traces/10-java-traces/index.html" class="">10. Add traces to Java</a><a href="../../part3-traces/11-python-traces/index.html" class="">11. Add traces to Python</a><a href="../../part3-traces/12-traces-across-the-queue/index.html" class="">12. Trace across the queue</a><a href="../../part3-traces/13-traceql/index.html" class="">13. Search traces with TraceQL</a><a href="../14-dashboards/index.html" class="">14. Build dashboards</a><a href="index.html" class="here">15. Create alerts</a><a href="../16-find-faults/index.html" class="">16. Find faults</a><a href="../17-privacy-and-production/index.html" class="">17. Privacy and production settings</a><a href="../18-your-project/index.html" class="">18. Apply to your project</a><a href="../../appendix/a-scripts/index.html" class="">A. Scripts</a></nav><main>
+<h1>15. Create alerts</h1>
+<p><strong>Objective:</strong> Prometheus reports a stopped program, failing model calls and slow answers.</p>
+<p><img alt="Alerts in Prometheus" src="images/10-alerts.png" /></p>
+<h2>Prerequisites</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lesson 14</td>
+<td>All programs running</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Inactive</td>
+<td>The condition is false</td>
+</tr>
+<tr>
+<td>Pending</td>
+<td>True, but not yet for the time in <code>for</code></td>
+</tr>
+<tr>
+<td>Firing</td>
+<td>True for long enough</td>
+</tr>
+</tbody>
+</table>
+<h2>Steps</h2>
+<h3>Step 1. Write the rules</h3>
+<pre><code class="language-bat">notepad config\alerts.yml
+</code></pre>
+<p><strong>File:</strong> <code>config/alerts.yml</code></p>
+<pre><code class="language-yaml"># Alert rules. &quot;expr&quot; is the question. &quot;for&quot; is how long the answer must stay true before it fires.
+groups:
+  - name: sample-shop
+    rules:
+      - alert: ProgramDown
+        expr: up == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: &quot;{{ $labels.job }} does not answer&quot;
+          what_to_do: &quot;Check that the program is running, then read its messages.&quot;
+
+      - alert: ModelErrors
+        expr: sum(rate(assistant_model_calls_total{outcome=&quot;error&quot;}[1m])) / sum(rate(assistant_model_calls_total[1m])) &gt; 0.05
+        for: 30s
+        labels: { severity: warning }
+        annotations:
+          summary: &quot;More than 5 of every 100 model calls fail&quot;
+          what_to_do: &quot;Open the AI calls dashboard, then search traces with status=error.&quot;
+
+      - alert: SlowAnswers
+        expr: histogram_quantile(0.95, sum by (le) (rate(assistant_answer_seconds_bucket[1m]))) &gt; 3
+        for: 30s
+        labels: { severity: warning }
+        annotations:
+          summary: &quot;The slowest 5 of 100 answers take more than 3 seconds&quot;
+          what_to_do: &quot;Search traces longer than 3 seconds and see which step is long.&quot;
+</code></pre>
+<pre><code class="language-bat">notepad config\prometheus.yml
+</code></pre>
+<p>New or changed lines:</p>
+<pre><code class="language-text">  evaluation_interval: 5s    # how often to check alert rules
+rule_files:
+  - alerts.yml
+</code></pre>
+<p>Replace the whole content of the file:</p>
+<p><strong>File:</strong> <code>config/prometheus.yml</code></p>
+<pre><code class="language-yaml"># Prometheus keeps numbers over time. It visits each address below and reads the numbers.
+global:
+  scrape_interval: 5s        # how often to visit. 15s to 60s is usual in real projects
+  evaluation_interval: 5s    # how often to check alert rules
+
+rule_files:
+  - alerts.yml
+
+scrape_configs:
+  - job_name: prometheus     # Prometheus reads its own numbers too
+    static_configs:
+      - targets: [&quot;127.0.0.1:9090&quot;]
+
+  - job_name: practice       # the tiny program from lesson 05
+    static_configs:
+      - targets: [&quot;127.0.0.1:8010&quot;]
+
+  - job_name: order-service  # Java
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: [&quot;127.0.0.1:8081&quot;]
+
+  - job_name: assistant      # Python AI assistant
+    static_configs:
+      - targets: [&quot;127.0.0.1:8000&quot;]
+
+  - job_name: tempo
+    static_configs:
+      - targets: [&quot;127.0.0.1:3200&quot;]
+</code></pre>
+<p>Stop the traffic window with <strong>Ctrl+C</strong>, then reload:</p>
+<!-- stop: traffic -->
+
+<pre><code class="language-bat">curl -X POST http://127.0.0.1:9090/-/reload
+</code></pre>
+<p><strong>Expected result:</strong> <a href="http://127.0.0.1:9090/alerts">http://127.0.0.1:9090/alerts</a> lists three rules.</p>
+<!-- check: http://127.0.0.1:9090/api/v1/rules | SlowAnswers -->
+
+<h3>Step 2. Test ProgramDown</h3>
+<p>Press <strong>Ctrl+C</strong> in the order window.</p>
+<!-- stop: order -->
+<p><strong>Expected result:</strong> after about 40 seconds, <code>ProgramDown</code> is <strong>Firing</strong>.</p>
+<!-- check: http://127.0.0.1:9090/api/v1/alerts | "state":"firing" -->
+
+<p>Start it again in the order window:</p>
+<pre><code class="language-bat">java -jar order-service\target\order-service.jar
+</code></pre>
+<!-- check: http://127.0.0.1:8081/wallet | 2400 -->
+
+<h3>Step 3. Test ModelErrors</h3>
+<p>This sends 60 questions that fail. It takes about 1 minute.</p>
+<pre><code class="language-bat">for /l %i in (1,1,60) do @curl -s -o NUL -X POST http://127.0.0.1:8000/chat -H &quot;Content-Type: application/json&quot; -d &quot;{\&quot;topic\&quot;:\&quot;error\&quot;}&quot;
+</code></pre>
+<p><strong>Expected result:</strong> <code>ModelErrors</code> is <strong>Pending</strong>, then <strong>Firing</strong>.</p>
+<!-- check: http://127.0.0.1:9090/api/v1/alerts | ModelErrors -->
+
+<h3>Step 4. Test SlowAnswers</h3>
+<p>This sends 25 slow questions. It takes about 2 minutes.</p>
+<pre><code class="language-bat">for /l %i in (1,1,25) do @curl -s -o NUL -X POST http://127.0.0.1:8000/chat -H &quot;Content-Type: application/json&quot; -d &quot;{\&quot;topic\&quot;:\&quot;slow\&quot;}&quot;
+</code></pre>
+<p><strong>Expected result:</strong> <code>SlowAnswers</code> is <strong>Pending</strong>, then <strong>Firing</strong>.</p>
+<!-- check: http://127.0.0.1:9090/api/v1/alerts | SlowAnswers -->
+
+<p>Prometheus only shows the alert. To send email or chat messages, add Alertmanager or use Grafana alerting.</p>
+<h2>Verify</h2>
+<ul>
+<li>☐ Each of the three rules fired once</li>
+<li>☐ The alerts return to <strong>Inactive</strong> afterwards</li>
+</ul>
+<h2>Adapt to your project</h2>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Change to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Limits <code>0.05</code> and <code>3</code></td>
+<td>Limits that need action in your project</td>
+</tr>
+<tr>
+<td><code>for</code></td>
+<td>Longer, to avoid alerts for short peaks</td>
+</tr>
+<tr>
+<td><code>what_to_do</code></td>
+<td>The first action for the person on duty</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Next:</strong> <a href="../16-find-faults/index.html">16. Find faults</a></p>
+</main></body></html>

@@ -72,6 +72,7 @@ public class ReviewQueue {
         try (Tracer.SpanInScope scope = tracer.withSpan(span)) {
             assistant.post().uri("/ai/review-check").body(Map.of("text", message.text())).retrieve().toBodilessEntity();
             metrics.message("checked");
+            log.info("Review checked");
         } catch (RuntimeException e) {
             span.error(e);
             metrics.message("failed");

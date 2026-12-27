@@ -6,17 +6,15 @@
 
 ## Prerequisites
 
-| Item | Requirement | Check |
-|---|---|---|
-| Java | Version 21 | `java -version` |
-| Project location | `COURSE` set (lesson 01, step 1) | `echo %COURSE%` |
-| Port 8081 | Not in use | The demo from lesson 01 is stopped |
+| Item | Requirement |
+|---|---|
+| Lesson 00 | Tools installed |
+| Port 8081 | Not in use. Stop the demo of lesson 01 |
 
-If `java -version` fails and you completed lesson 01, run these in your Command Prompt:
+Run every command in a **project window** (lesson 00, step 1):
 
 ```bat
-set "JAVA_HOME=%COURSE%\demo\tools\jdk"
-set "PATH=%JAVA_HOME%\bin;%PATH%"
+C:\obs-handson\env.bat
 ```
 
 **To create a file**, run `notepad` with the file path, answer **Yes**, paste the code and save:
@@ -38,13 +36,11 @@ notepad order-service\pom.xml
 
 ## Steps
 
-### Step 1. Create the project folder and copy the build tool
+### Step 1. Copy the build tool
 
 The Maven wrapper (`mvnw`) builds Java projects without installing Maven.
 
 ```bat
-mkdir C:\obs-handson
-cd /d C:\obs-handson
 set "REF=%COURSE%\reference\lesson-02"
 copy "%REF%\mvnw.cmd"
 copy "%REF%\mvnw"
@@ -54,7 +50,7 @@ mvnw.cmd -v
 ```
 
 **Expected result:** `Apache Maven 3.9.16` and `Java version: 21`. The first run downloads Maven.
-**If it fails:** `JAVA_HOME` error: see Prerequisites.
+**If it fails:** `JAVA_HOME` error: run `C:\obs-handson\env.bat`.
 
 ### Step 2. Define the libraries
 
@@ -142,6 +138,8 @@ mvnw.cmd -q -f order-service\pom.xml -DskipTests package
 
 ### Step 7. Start the service
 
+<!-- stop: order -->
+
 ```bat
 java -jar order-service\target\order-service.jar
 ```
@@ -151,7 +149,7 @@ java -jar order-service\target\order-service.jar
 
 ### Step 8. Call the service
 
-In a second terminal:
+In a second project window:
 
 ```bat
 curl -s http://127.0.0.1:8081/orders/1
@@ -159,6 +157,9 @@ curl -s "http://127.0.0.1:8081/products?q=key"
 curl -s http://127.0.0.1:8081/wallet
 curl -s -X POST "http://127.0.0.1:8081/checkout?item=keyboard"
 ```
+
+<!-- check: output | "balance":2400 -->
+<!-- check: output | "status":"PLACED" -->
 
 **Expected result** (field order may differ):
 
@@ -185,7 +186,12 @@ curl -s -o NUL -w "%{http_code}\n" -X POST "http://127.0.0.1:8081/checkout?item=
 | `409` | Out of stock |
 | `402` | Payment failed |
 
-Press **Ctrl+C** in the first terminal to stop the service.
+<!-- check: output | 402 -->
+<!-- check: output | 409 -->
+
+Press **Ctrl+C** in the first window to stop the service.
+
+<!-- stop: order -->
 
 ## Verify
 
@@ -208,4 +214,4 @@ fc order-service\pom.xml "%COURSE%\reference\lesson-02\order-service\pom.xml"
 | `groupId`, `artifactId` | `pom.xml` |
 | Service name and port | `application.properties` |
 
-**Next:** 03. Build the AI assistant (coming).
+{{next}}

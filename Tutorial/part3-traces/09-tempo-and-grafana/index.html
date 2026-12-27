@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>09. Set up Tempo and Grafana</title>
+<link rel="stylesheet" href="../../assets/style.css"><script src="../../assets/app.js" defer></script><script src="../../assets/play.js" defer></script></head>
+<body><nav><b>AI Observability</b><a href="../../00-README-setup-and-roadmap.html" class="">Start here</a><a href="../../part0-start/00-manual-installation/index.html" class="">00. Manual installation</a><a href="../../part0-start/01-the-demo-app/index.html" class="">01. Run the demo application</a><a href="../../part1-build-the-app/02-order-service/index.html" class="">02. Build the order service</a><a href="../../part1-build-the-app/03-ai-assistant/index.html" class="">03. Build the AI assistant</a><a href="../../part1-build-the-app/04-queue-and-worker/index.html" class="">04. Add a queue and a worker</a><a href="../../part2-metrics/05-prometheus/index.html" class="">05. Collect metrics with Prometheus</a><a href="../../part2-metrics/06-java-metrics/index.html" class="">06. Add metrics to Java</a><a href="../../part2-metrics/07-python-metrics/index.html" class="">07. Add metrics to Python</a><a href="../../part2-metrics/08-promql/index.html" class="">08. Query metrics with PromQL</a><a href="index.html" class="here">09. Set up Tempo and Grafana</a><a href="../10-java-traces/index.html" class="">10. Add traces to Java</a><a href="../11-python-traces/index.html" class="">11. Add traces to Python</a><a href="../12-traces-across-the-queue/index.html" class="">12. Trace across the queue</a><a href="../13-traceql/index.html" class="">13. Search traces with TraceQL</a><a href="../../part4-operate/14-dashboards/index.html" class="">14. Build dashboards</a><a href="../../part4-operate/15-alerts/index.html" class="">15. Create alerts</a><a href="../../part4-operate/16-find-faults/index.html" class="">16. Find faults</a><a href="../../part4-operate/17-privacy-and-production/index.html" class="">17. Privacy and production settings</a><a href="../../part4-operate/18-your-project/index.html" class="">18. Apply to your project</a><a href="../../appendix/a-scripts/index.html" class="">A. Scripts</a></nav><main>
+<h1>09. Set up Tempo and Grafana</h1>
+<p><strong>Objective:</strong> run Tempo to store traces and Grafana to view traces and metrics. Prove it with a test trace.</p>
+<p><img alt="Grafana data sources" src="images/02-datasources.png" /></p>
+<h2>Prerequisites</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lesson 05</td>
+<td>Prometheus running</td>
+</tr>
+<tr>
+<td>Ports</td>
+<td>3000, 3200 and 4318 not in use</td>
+</tr>
+</tbody>
+</table>
+<h2>Files</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>File</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>config\tempo.yaml</code></td>
+<td>Create</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>scripts\send_test_trace.py</code></td>
+<td>Create</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>config\grafana\grafana.ini</code>, <code>datasources.yml</code></td>
+<td>Create</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>config\prometheus.yml</code></td>
+<td>Change</td>
+</tr>
+</tbody>
+</table>
+<h2>Steps</h2>
+<h3>Step 1. Configure Tempo</h3>
+<pre><code class="language-bat">mkdir data\tempo
+notepad config\tempo.yaml
+</code></pre>
+<p><strong>File:</strong> <code>config/tempo.yaml</code></p>
+<pre><code class="language-yaml"># Tempo keeps traces. One process, files on your own disk.
+server:
+  http_listen_address: 127.0.0.1
+  http_listen_port: 3200            # Grafana reads traces here
+  grpc_listen_address: 127.0.0.1
+
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        http:
+          endpoint: 127.0.0.1:4318  # apps send traces here
+
+storage:
+  trace:
+    backend: local
+    wal:
+      path: ./data/tempo/wal
+    local:
+      path: ./data/tempo/blocks
+
+usage_report:
+  reporting_enabled: false
+
+# Keep traces for 24 hours, then delete them (Tempo's default is 14 days)
+backend_scheduler:
+  provider:
+    compaction:
+      compaction:
+        block_retention: 24h
+backend_worker:
+  compaction:
+    block_retention: 24h
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Port <code>4318</code></td>
+<td>Programs send traces here (OTLP, the OpenTelemetry format)</td>
+</tr>
+<tr>
+<td>Port <code>3200</code></td>
+<td>Grafana reads traces here</td>
+</tr>
+<tr>
+<td><code>block_retention</code></td>
+<td>How long traces are kept</td>
+</tr>
+</tbody>
+</table>
+<h3>Step 2. Start Tempo</h3>
+<p>In a new project window (the <strong>Tempo window</strong>):</p>
+<pre><code class="language-bat">%TOOLS%\tempo\tempo.exe -config.file=config/tempo.yaml
+</code></pre>
+<p><strong>Expected result:</strong> <a href="http://127.0.0.1:3200/ready">http://127.0.0.1:3200/ready</a> shows <code>ready</code> within 30 seconds.</p>
+<!-- check: http://127.0.0.1:3200/ready | ready -->
+
+<h3>Step 3. Send a test trace</h3>
+<pre><code class="language-bat">notepad scripts\send_test_trace.py
+</code></pre>
+<p><strong>File:</strong> <code>scripts/send_test_trace.py</code></p>
+<pre><code class="language-python">&quot;&quot;&quot;Sends one hand-made trace to Tempo, to prove that Tempo receives traces.&quot;&quot;&quot;
+import json
+import time
+import urllib.request
+import uuid
+
+trace_id = uuid.uuid4().hex
+now = time.time_ns()
+span = {&quot;traceId&quot;: trace_id, &quot;spanId&quot;: trace_id[:16], &quot;name&quot;: &quot;hello-tempo&quot;, &quot;kind&quot;: 1,
+        &quot;startTimeUnixNano&quot;: str(now - 1_000_000_000), &quot;endTimeUnixNano&quot;: str(now)}
+body = {&quot;resourceSpans&quot;: [{&quot;resource&quot;: {&quot;attributes&quot;: [{&quot;key&quot;: &quot;service.name&quot;, &quot;value&quot;: {&quot;stringValue&quot;: &quot;setup-test&quot;}}]},
+                           &quot;scopeSpans&quot;: [{&quot;spans&quot;: [span]}]}]}
+request = urllib.request.Request(&quot;http://127.0.0.1:4318/v1/traces&quot;, json.dumps(body).encode(),
+                                 {&quot;Content-Type&quot;: &quot;application/json&quot;})
+urllib.request.urlopen(request, timeout=10)
+print(&quot;Sent. Trace ID:&quot;, trace_id)
+</code></pre>
+<pre><code class="language-bat">.venv\Scripts\python.exe scripts\send_test_trace.py
+</code></pre>
+<p><strong>Expected result:</strong> <code>Sent. Trace ID:</code> followed by 32 characters.</p>
+<!-- check: output | Sent. Trace ID -->
+
+<h3>Step 4. Configure Grafana</h3>
+<pre><code class="language-bat">mkdir data\grafana config\grafana\provisioning\datasources config\grafana\provisioning\dashboards
+notepad config\grafana\grafana.ini
+</code></pre>
+<p><strong>File:</strong> <code>config/grafana/grafana.ini</code></p>
+<pre><code class="language-ini"># Grafana settings for a laptop only.
+# Do not copy them to a server: the password is the well-known default.
+# The data and provisioning folders are given by environment variables (see lesson 09).
+
+[server]
+http_addr = 127.0.0.1
+http_port = 3000
+
+[security]
+admin_user = admin
+admin_password = admin
+
+[analytics]
+reporting_enabled = false
+check_for_updates = false
+check_for_plugin_updates = false
+
+[plugins]
+preinstall_disabled = true
+
+[news]
+news_feed_enabled = false
+</code></pre>
+<pre><code class="language-bat">notepad config\grafana\provisioning\datasources\datasources.yml
+</code></pre>
+<p><strong>File:</strong> <code>config/grafana/provisioning/datasources/datasources.yml</code></p>
+<pre><code class="language-yaml"># Tells Grafana where to ask for data.
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://127.0.0.1:9090
+    isDefault: true
+    jsonData:
+      timeInterval: 5s
+  - name: Tempo
+    uid: tempo
+    type: tempo
+    access: proxy
+    url: http://127.0.0.1:3200
+</code></pre>
+<p>A <strong>data source</strong> is a place Grafana reads from. Grafana stores no metrics or traces itself.</p>
+<h3>Step 5. Start Grafana</h3>
+<p>In a new project window (the <strong>Grafana window</strong>):</p>
+<pre><code class="language-bat">set &quot;GF_PATHS_DATA=%CD%\data\grafana&quot;
+set &quot;GF_PATHS_LOGS=%CD%\data\grafana\logs&quot;
+set &quot;GF_PATHS_PROVISIONING=%CD%\config\grafana\provisioning&quot;
+%TOOLS%\grafana\bin\grafana.exe server --homepath %TOOLS%\grafana --config config\grafana\grafana.ini
+</code></pre>
+<p>The three <code>set</code> lines keep Grafana's files inside your project.</p>
+<p><strong>Expected result:</strong> <a href="http://127.0.0.1:3000">http://127.0.0.1:3000</a> opens. Sign in with <code>admin</code> / <code>admin</code>. <strong>Connections &gt; Data sources</strong> shows Prometheus and Tempo.</p>
+<!-- check: http://127.0.0.1:3000/api/datasources | "Tempo" -->
+
+<h3>Step 6. Collect Tempo's own metrics</h3>
+<pre><code class="language-bat">notepad config\prometheus.yml
+</code></pre>
+<p>New or changed lines:</p>
+<pre><code class="language-text">  - job_name: tempo
+    static_configs:
+      - targets: [&quot;127.0.0.1:3200&quot;]
+</code></pre>
+<p>Replace the whole content of the file:</p>
+<p><strong>File:</strong> <code>config/prometheus.yml</code></p>
+<pre><code class="language-yaml"># Prometheus keeps numbers over time. It visits each address below and reads the numbers.
+global:
+  scrape_interval: 5s        # how often to visit. 15s to 60s is usual in real projects
+
+scrape_configs:
+  - job_name: prometheus     # Prometheus reads its own numbers too
+    static_configs:
+      - targets: [&quot;127.0.0.1:9090&quot;]
+
+  - job_name: practice       # the tiny program from lesson 05
+    static_configs:
+      - targets: [&quot;127.0.0.1:8010&quot;]
+
+  - job_name: order-service  # Java
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: [&quot;127.0.0.1:8081&quot;]
+
+  - job_name: assistant      # Python AI assistant
+    static_configs:
+      - targets: [&quot;127.0.0.1:8000&quot;]
+
+  - job_name: tempo
+    static_configs:
+      - targets: [&quot;127.0.0.1:3200&quot;]
+</code></pre>
+<pre><code class="language-bat">curl -X POST http://127.0.0.1:9090/-/reload
+</code></pre>
+<h3>Step 7. Find the test trace</h3>
+<p>In Grafana: <strong>Explore</strong>, choose <strong>Tempo</strong>, query type <strong>TraceQL</strong>:</p>
+<pre><code class="language-text">{ resource.service.name = &quot;setup-test&quot; }
+</code></pre>
+<p><strong>Expected result:</strong> one trace named <code>hello-tempo</code>.
+<strong>If it fails:</strong> wait one minute and run the query again.</p>
+<!-- check: http://127.0.0.1:3200/api/search?q=%7Bresource.service.name%3D%22setup-test%22%7D | hello-tempo -->
+
+<h2>Verify</h2>
+<ul>
+<li>☐ Both data sources are listed</li>
+<li>☐ The test trace is found</li>
+<li>☐ In <strong>Explore &gt; Prometheus</strong>, <code>up</code> shows your programs</li>
+</ul>
+<h2>Adapt to your project</h2>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tempo address</td>
+<td><code>datasources.yml</code> and your programs</td>
+</tr>
+<tr>
+<td>Retention</td>
+<td><code>tempo.yaml</code></td>
+</tr>
+<tr>
+<td>Grafana password</td>
+<td>Change it before others can reach Grafana</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Next:</strong> <a href="../10-java-traces/index.html">10. Add traces to Java</a></p>
+</main></body></html>

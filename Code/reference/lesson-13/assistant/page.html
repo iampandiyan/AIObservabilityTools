@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sample shop</title>
+<style>
+body{font:17px/1.5 "Segoe UI",sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#1d2433}
+button{font:inherit;margin:4px;padding:8px 14px;border:1px solid #c9cfdd;border-radius:8px;background:#fff;cursor:pointer}
+button:hover{border-color:#3355d1}
+#log{background:#f2f4f9;border-radius:8px;padding:12px;min-height:170px;white-space:pre-wrap;font-size:15px}
+h2{font-size:18px;margin:20px 0 4px}
+</style></head><body>
+<h1>Sample shop with an AI assistant</h1>
+<p>Every button does real work and leaves real numbers and traces. The data is dummy.</p>
+<h2>Ask the assistant</h2>
+<div id="ask"></div>
+<h2>Shop</h2>
+<button data-shop="/checkout?item=keyboard">Buy a keyboard</button>
+<button data-shop="/checkout?item=webcam">Buy a webcam (out of stock)</button>
+<button data-shop="/checkout?item=mouse&fail=true">Payment fails</button>
+<button data-shop="/reviews?text=Nice+product">Post a review</button>
+<h2>Traffic</h2>
+<button id="traffic">Make traffic</button>
+<h2>What happened</h2>
+<div id="log"></div>
+<p><a href="http://127.0.0.1:3000">Grafana</a> · <a href="http://127.0.0.1:9090">Prometheus</a></p>
+<script>
+const SHOP = "http://127.0.0.1:8081";
+const BUTTONS = [["order","Where is my order"],["policy","Return policy"],["search","Find a product"],["wallet","Wallet balance"],
+  ["reviews","Summarise reviews"],["injection","Prompt injection"],["refund","Ask for a refund"],["refund-yes","Yes, refund"],
+  ["nothing","Nothing found"],["slow","Slow answer"],["error","Model error"]];
+const log = document.getElementById("log");
+const say = text => { log.textContent = new Date().toLocaleTimeString() + "  " + text + "\n" + log.textContent.slice(0, 2000); };
+
+async function ask(id) {
+  const body = {topic: id.replace("-yes", ""), confirm: id.endsWith("-yes")};
+  try {
+    const r = await fetch("/chat", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    const j = await r.json();
+    say(`${j.question}  ->  [${j.outcome}] ${j.answer}`);
+  } catch { say("The assistant did not answer."); }
+}
+async function shop(path) {
+  try {
+    const r = await fetch(SHOP + path, {method: "POST"});
+    say(`POST ${path}  ->  ${r.status} ${r.ok ? "OK" : "refused"}`);
+  } catch { say("The order service did not answer."); }
+}
+for (const [id, label] of BUTTONS) {
+  const b = document.createElement("button");
+  b.textContent = label; b.onclick = () => ask(id);
+  document.getElementById("ask").append(b);
+}
+document.querySelectorAll("[data-shop]").forEach(b => b.onclick = () => shop(b.dataset.shop));
+
+let timer;
+document.getElementById("traffic").onclick = e => {
+  if (timer) { clearInterval(timer); timer = null; e.target.textContent = "Make traffic"; return; }
+  e.target.textContent = "Stop traffic";
+  const shops = [...document.querySelectorAll("[data-shop]")].map(b => b.dataset.shop);
+  const common = ["order","order","order","policy","policy","search","search","wallet","reviews","nothing","refund","refund-yes","injection","slow","error"];
+  const pick = list => list[Math.floor(Math.random() * list.length)];
+  timer = setInterval(() => Math.random() < 0.7 ? ask(pick(common)) : shop(pick(shops)), 800);
+};
+</script>
+</body></html>

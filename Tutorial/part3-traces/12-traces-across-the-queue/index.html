@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>12. Trace across the queue</title>
+<link rel="stylesheet" href="../../assets/style.css"><script src="../../assets/app.js" defer></script><script src="../../assets/play.js" defer></script></head>
+<body><nav><b>AI Observability</b><a href="../../00-README-setup-and-roadmap.html" class="">Start here</a><a href="../../part0-start/00-manual-installation/index.html" class="">00. Manual installation</a><a href="../../part0-start/01-the-demo-app/index.html" class="">01. Run the demo application</a><a href="../../part1-build-the-app/02-order-service/index.html" class="">02. Build the order service</a><a href="../../part1-build-the-app/03-ai-assistant/index.html" class="">03. Build the AI assistant</a><a href="../../part1-build-the-app/04-queue-and-worker/index.html" class="">04. Add a queue and a worker</a><a href="../../part2-metrics/05-prometheus/index.html" class="">05. Collect metrics with Prometheus</a><a href="../../part2-metrics/06-java-metrics/index.html" class="">06. Add metrics to Java</a><a href="../../part2-metrics/07-python-metrics/index.html" class="">07. Add metrics to Python</a><a href="../../part2-metrics/08-promql/index.html" class="">08. Query metrics with PromQL</a><a href="../09-tempo-and-grafana/index.html" class="">09. Set up Tempo and Grafana</a><a href="../10-java-traces/index.html" class="">10. Add traces to Java</a><a href="../11-python-traces/index.html" class="">11. Add traces to Python</a><a href="index.html" class="here">12. Trace across the queue</a><a href="../13-traceql/index.html" class="">13. Search traces with TraceQL</a><a href="../../part4-operate/14-dashboards/index.html" class="">14. Build dashboards</a><a href="../../part4-operate/15-alerts/index.html" class="">15. Create alerts</a><a href="../../part4-operate/16-find-faults/index.html" class="">16. Find faults</a><a href="../../part4-operate/17-privacy-and-production/index.html" class="">17. Privacy and production settings</a><a href="../../part4-operate/18-your-project/index.html" class="">18. Apply to your project</a><a href="../../appendix/a-scripts/index.html" class="">A. Scripts</a></nav><main>
+<h1>12. Trace across the queue</h1>
+<p><strong>Objective:</strong> the review request and the later background check appear in one trace.</p>
+<p><img alt="One review as a trace" src="images/06-review.png" /></p>
+<h2>Prerequisites</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lesson 11</td>
+<td>Completed</td>
+</tr>
+</tbody>
+</table>
+<p>A web call carries the trace ID in a header automatically. A queue message does not. Your code writes it into the message and reads it back.</p>
+<h2>Steps</h2>
+<h3>Step 1. Carry the trace ID in the message</h3>
+<p>Press <strong>Ctrl+C</strong> in the order window.</p>
+<!-- stop: order -->
+
+<pre><code class="language-bat">notepad order-service\src\main\java\demo\shop\ReviewQueue.java
+</code></pre>
+<p>New or changed lines:</p>
+<pre><code class="language-text">import io.micrometer.tracing.Span;
+import io.micrometer.tracing.Tracer;
+import io.micrometer.tracing.propagation.Propagator;
+ * The important part: the trace ID travels inside the message headers.
+    private final Tracer tracer;
+    private final Propagator propagator;
+    ReviewQueue(Tracer tracer, Propagator propagator, ShopMetrics metrics, MeterRegistry registry,
+        this.tracer = tracer;
+        this.propagator = propagator;
+        Span span = tracer.nextSpan().name(&quot;publish review&quot;).start();
+        try (Tracer.SpanInScope scope = tracer.withSpan(span)) {
+            // Write the trace ID into the message (a header called &quot;traceparent&quot;)
+            propagator.inject(span.context(), headers, Map::put);
+            queue.add(new Message(text, headers));
+        } finally {
+            span.end();
+        }
+        // Read the trace ID back, so this work joins the same trace
+        Span span = propagator.extract(message.headers(), Map::get).name(&quot;check review&quot;).start();
+        try (Tracer.SpanInScope scope = tracer.withSpan(span)) {
+            span.error(e);
+        } finally {
+            span.end();
+</code></pre>
+<p>Replace the whole content of the file:</p>
+<p><strong>File:</strong> <code>order-service/src/main/java/demo/shop/ReviewQueue.java</code></p>
+<pre><code class="language-java">package demo.shop;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.tracing.Span;
+import io.micrometer.tracing.Tracer;
+import io.micrometer.tracing.propagation.Propagator;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+
+/**
+ * A small queue in memory, in place of RabbitMQ or Kafka.
+ * The important part: the trace ID travels inside the message headers.
+ */
+@Component
+public class ReviewQueue {
+
+    record Message(String text, Map&lt;String, String&gt; headers) {}
+
+    private static final Logger log = LoggerFactory.getLogger(ReviewQueue.class);
+
+    private final BlockingQueue&lt;Message&gt; queue = new LinkedBlockingQueue&lt;&gt;();
+    private final Tracer tracer;
+    private final Propagator propagator;
+    private final ShopMetrics metrics;
+    private final RestClient assistant;
+
+    ReviewQueue(Tracer tracer, Propagator propagator, ShopMetrics metrics, MeterRegistry registry,
+                RestClient.Builder http, @Value(&quot;${assistant.url:http://127.0.0.1:8000}&quot;) String assistantUrl) {
+        this.tracer = tracer;
+        this.propagator = propagator;
+        this.metrics = metrics;
+        this.assistant = http.baseUrl(assistantUrl).build(); // this builder also passes the trace on
+        Gauge.builder(&quot;shop.queue.size&quot;, queue, BlockingQueue::size).register(registry);
+        Thread.ofPlatform().daemon().name(&quot;review-worker&quot;).start(this::work);
+    }
+
+    void publish(String text) {
+        Map&lt;String, String&gt; headers = new HashMap&lt;&gt;();
+        Span span = tracer.nextSpan().name(&quot;publish review&quot;).start();
+        try (Tracer.SpanInScope scope = tracer.withSpan(span)) {
+            // Write the trace ID into the message (a header called &quot;traceparent&quot;)
+            propagator.inject(span.context(), headers, Map::put);
+            queue.add(new Message(text, headers));
+        } finally {
+            span.end();
+        }
+    }
+
+    private void work() {
+        while (true) {
+            try {
+                handle(queue.take());
+                Thread.sleep(700); // a slow worker, so you can see the queue grow
+            } catch (InterruptedException e) {
+                return;
+            }
+        }
+    }
+
+    private void handle(Message message) {
+        // Read the trace ID back, so this work joins the same trace
+        Span span = propagator.extract(message.headers(), Map::get).name(&quot;check review&quot;).start();
+        try (Tracer.SpanInScope scope = tracer.withSpan(span)) {
+            assistant.post().uri(&quot;/ai/review-check&quot;).body(Map.of(&quot;text&quot;, message.text())).retrieve().toBodilessEntity();
+            metrics.message(&quot;checked&quot;);
+            log.info(&quot;Review checked&quot;);
+        } catch (RuntimeException e) {
+            span.error(e);
+            metrics.message(&quot;failed&quot;);
+            log.warn(&quot;Review check failed: {}&quot;, e.getMessage());
+        } finally {
+            span.end();
+        }
+    }
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>propagator.inject</code></td>
+<td>Writes the trace ID into the message headers</td>
+</tr>
+<tr>
+<td><code>propagator.extract</code></td>
+<td>Reads it and continues the trace</td>
+</tr>
+</tbody>
+</table>
+<h3>Step 2. Build, start and send a review</h3>
+<p>In the order window:</p>
+<pre><code class="language-bat">mvnw.cmd -q -f order-service\pom.xml -DskipTests package
+java -jar order-service\target\order-service.jar
+</code></pre>
+<!-- check: http://127.0.0.1:8081/wallet | 2400 -->
+
+<p>In a third project window:</p>
+<pre><code class="language-bat">curl -s -X POST &quot;http://127.0.0.1:8081/reviews?text=Nice&quot;
+</code></pre>
+<h3>Step 3. View the trace</h3>
+<pre><code class="language-text">{ name = &quot;check review&quot; }
+</code></pre>
+<p><strong>Expected result:</strong> one trace with <code>publish review</code>, <code>check review</code> and <code>POST /ai/review-check</code>.</p>
+<!-- check: http://127.0.0.1:3200/api/search?q=%7Bname%3D%22check%20review%22%7D | order-service -->
+
+<h2>Verify</h2>
+<ul>
+<li>☐ The trace contains spans from both programs</li>
+</ul>
+<h2>Adapt to your project</h2>
+<table>
+<thead>
+<tr>
+<th>This lesson</th>
+<th>Your project</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>message.headers()</code></td>
+<td>Kafka record headers or RabbitMQ message headers</td>
+</tr>
+</tbody>
+</table>
+<p>Many libraries for Kafka and RabbitMQ do this for you. Check the trace before writing code.</p>
+<p><strong>Next:</strong> <a href="../13-traceql/index.html">13. Search traces with TraceQL</a></p>
+</main></body></html>

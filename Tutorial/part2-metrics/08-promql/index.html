@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>08. Query metrics with PromQL</title>
+<link rel="stylesheet" href="../../assets/style.css"><script src="../../assets/app.js" defer></script><script src="../../assets/play.js" defer></script></head>
+<body><nav><b>AI Observability</b><a href="../../00-README-setup-and-roadmap.html" class="">Start here</a><a href="../../part0-start/00-manual-installation/index.html" class="">00. Manual installation</a><a href="../../part0-start/01-the-demo-app/index.html" class="">01. Run the demo application</a><a href="../../part1-build-the-app/02-order-service/index.html" class="">02. Build the order service</a><a href="../../part1-build-the-app/03-ai-assistant/index.html" class="">03. Build the AI assistant</a><a href="../../part1-build-the-app/04-queue-and-worker/index.html" class="">04. Add a queue and a worker</a><a href="../05-prometheus/index.html" class="">05. Collect metrics with Prometheus</a><a href="../06-java-metrics/index.html" class="">06. Add metrics to Java</a><a href="../07-python-metrics/index.html" class="">07. Add metrics to Python</a><a href="index.html" class="here">08. Query metrics with PromQL</a><a href="../../part3-traces/09-tempo-and-grafana/index.html" class="">09. Set up Tempo and Grafana</a><a href="../../part3-traces/10-java-traces/index.html" class="">10. Add traces to Java</a><a href="../../part3-traces/11-python-traces/index.html" class="">11. Add traces to Python</a><a href="../../part3-traces/12-traces-across-the-queue/index.html" class="">12. Trace across the queue</a><a href="../../part3-traces/13-traceql/index.html" class="">13. Search traces with TraceQL</a><a href="../../part4-operate/14-dashboards/index.html" class="">14. Build dashboards</a><a href="../../part4-operate/15-alerts/index.html" class="">15. Create alerts</a><a href="../../part4-operate/16-find-faults/index.html" class="">16. Find faults</a><a href="../../part4-operate/17-privacy-and-production/index.html" class="">17. Privacy and production settings</a><a href="../../part4-operate/18-your-project/index.html" class="">18. Apply to your project</a><a href="../../appendix/a-scripts/index.html" class="">A. Scripts</a></nav><main>
+<h1>08. Query metrics with PromQL</h1>
+<p><strong>Objective:</strong> write queries for rate, share of errors, slow answers and cost.</p>
+<h2>Prerequisites</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lesson 07</td>
+<td>Prometheus, order service and assistant running</td>
+</tr>
+</tbody>
+</table>
+<h2>Steps</h2>
+<h3>Step 1. Create traffic</h3>
+<pre><code class="language-bat">mkdir scripts
+notepad scripts\traffic.py
+</code></pre>
+<p><strong>File:</strong> <code>scripts/traffic.py</code></p>
+<pre><code class="language-python">&quot;&quot;&quot;Presses the shop buttons for you.   python traffic.py  (3 minutes)   python traffic.py 600  (10 minutes)&quot;&quot;&quot;
+import json
+import random
+import sys
+import time
+import urllib.error
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+TOPICS = [&quot;order&quot;] * 6 + [&quot;policy&quot;] * 4 + [&quot;search&quot;] * 4 + [&quot;wallet&quot;, &quot;reviews&quot;, &quot;nothing&quot;] * 2 + [&quot;refund&quot;, &quot;injection&quot;, &quot;slow&quot;, &quot;error&quot;]
+SHOP = [&quot;/checkout?item=keyboard&quot;] * 5 + [&quot;/checkout?item=webcam&quot;, &quot;/checkout?item=mouse&amp;fail=true&quot;] + [&quot;/reviews?text=Nice&quot;] * 3
+
+
+def send(url, body=None):
+    request = urllib.request.Request(url, data=json.dumps(body).encode() if body else b&quot;&quot;,
+                                     headers={&quot;Content-Type&quot;: &quot;application/json&quot;}, method=&quot;POST&quot;)
+    try:
+        urllib.request.urlopen(request, timeout=10).read()
+    except (urllib.error.URLError, TimeoutError):
+        pass  # some buttons fail on purpose
+
+
+def one():
+    if random.random() &lt; 0.7:
+        topic = random.choice(TOPICS)
+        send(&quot;http://127.0.0.1:8000/chat&quot;, {&quot;topic&quot;: topic, &quot;confirm&quot;: random.random() &lt; 0.5})
+    else:
+        send(&quot;http://127.0.0.1:8081&quot; + random.choice(SHOP))
+
+
+if __name__ == &quot;__main__&quot;:
+    seconds = int(sys.argv[1]) if len(sys.argv) &gt; 1 else 180
+    print(f&quot;Making traffic for {seconds} seconds. Press Ctrl+C to stop.&quot;)
+    end = time.time() + seconds
+    with ThreadPoolExecutor(8) as pool:
+        while time.time() &lt; end:
+            pool.submit(one)
+            time.sleep(0.4)
+</code></pre>
+<p>In a new project window (the <strong>traffic window</strong>):</p>
+<pre><code class="language-bat">.venv\Scripts\python.exe scripts\traffic.py 600
+</code></pre>
+<p><strong>Expected result:</strong> <code>Making traffic for 600 seconds.</code></p>
+<h3>Step 2. Count and rate</h3>
+<p>Run each query in <a href="http://127.0.0.1:9090/query">http://127.0.0.1:9090/query</a>.</p>
+<pre><code class="language-text">sum(assistant_questions_total)
+</code></pre>
+<pre><code class="language-text">sum by (topic) (rate(assistant_questions_total[1m]))
+</code></pre>
+<pre><code class="language-text">sum(increase(shop_checkouts_total{result=&quot;success&quot;}[5m]))
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sum</code></td>
+<td>Add the lines together</td>
+</tr>
+<tr>
+<td><code>by (topic)</code></td>
+<td>One line for each topic</td>
+</tr>
+<tr>
+<td><code>rate(...[1m])</code></td>
+<td>Increase per second, over the last minute</td>
+</tr>
+<tr>
+<td><code>increase(...[5m])</code></td>
+<td>Increase over 5 minutes</td>
+</tr>
+<tr>
+<td><code>{result="success"}</code></td>
+<td>Keep lines with this label</td>
+</tr>
+</tbody>
+</table>
+<!-- check: http://127.0.0.1:9090/api/v1/query?query=sum%20by%20(topic)%20(rate(assistant_questions_total%5B1m%5D)) | topic -->
+
+<h3>Step 3. Share of errors</h3>
+<pre><code class="language-text">sum(rate(assistant_model_calls_total{outcome=&quot;error&quot;}[5m])) / sum(rate(assistant_model_calls_total[5m]))
+</code></pre>
+<p><strong>Expected result:</strong> a number between 0 and 1. <code>0.02</code> means 2 of 100 calls fail.</p>
+<h3>Step 4. Slow answers</h3>
+<pre><code class="language-text">histogram_quantile(0.95, sum by (le) (rate(assistant_answer_seconds_bucket[5m])))
+</code></pre>
+<p><strong>Expected result:</strong> a time in seconds. 95 of 100 answers are faster.</p>
+<p><img alt="p95 answer time" src="images/05-p95.png" /></p>
+<h3>Step 5. Cost</h3>
+<pre><code class="language-text">sum(rate(assistant_cost_usd_total[5m])) * 3600
+</code></pre>
+<p><strong>Expected result:</strong> the cost per hour at the current speed.</p>
+<!-- check: http://127.0.0.1:9090/api/v1/query?query=sum(rate(assistant_cost_usd_total%5B5m%5D))*3600 | value -->
+
+<h2>Verify</h2>
+<ul>
+<li>☐ All queries show a value</li>
+<li>☐ You can show payment time with <code>shop_payment_seconds_bucket</code>, using the step 4 pattern</li>
+</ul>
+<h2>Adapt to your project</h2>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Pattern</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>How many per second?</td>
+<td><code>sum(rate(COUNTER[5m]))</code></td>
+</tr>
+<tr>
+<td>What share fails?</td>
+<td><code>rate</code> of failures / <code>rate</code> of all</td>
+</tr>
+<tr>
+<td>How slow?</td>
+<td><code>histogram_quantile(0.95, sum by (le) (rate(NAME_bucket[5m])))</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Next:</strong> <a href="../../part3-traces/09-tempo-and-grafana/index.html">09. Set up Tempo and Grafana</a></p>
+</main></body></html>

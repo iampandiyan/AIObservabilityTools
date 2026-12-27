@@ -2,12 +2,13 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Start here</title>
 <link rel="stylesheet" href="assets/style.css"><script src="assets/app.js" defer></script><script src="assets/play.js" defer></script></head>
-<body><nav><b>AI Observability</b><a href="00-README-setup-and-roadmap.html" class="here">Start here</a><a href="part0-start/01-the-demo-app/index.html" class="">01. Run the demo application</a><a href="part1-build-the-app/02-order-service/index.html" class="">02. Build the order service</a><a href="appendix/a-scripts/index.html" class="">A. Scripts</a><a class="soon">00. Manual installation (coming)</a><a class="soon">03. AI assistant (coming)</a><a class="soon">04. Queue and worker (coming)</a><a class="soon">05-08. Metrics (coming)</a><a class="soon">09-13. Traces (coming)</a><a class="soon">14-18. Operate (coming)</a></nav><main>
+<body><nav><b>AI Observability</b><a href="00-README-setup-and-roadmap.html" class="here">Start here</a><a href="part0-start/00-manual-installation/index.html" class="">00. Manual installation</a><a href="part0-start/01-the-demo-app/index.html" class="">01. Run the demo application</a><a href="part1-build-the-app/02-order-service/index.html" class="">02. Build the order service</a><a href="part1-build-the-app/03-ai-assistant/index.html" class="">03. Build the AI assistant</a><a href="part1-build-the-app/04-queue-and-worker/index.html" class="">04. Add a queue and a worker</a><a href="part2-metrics/05-prometheus/index.html" class="">05. Collect metrics with Prometheus</a><a href="part2-metrics/06-java-metrics/index.html" class="">06. Add metrics to Java</a><a href="part2-metrics/07-python-metrics/index.html" class="">07. Add metrics to Python</a><a href="part2-metrics/08-promql/index.html" class="">08. Query metrics with PromQL</a><a href="part3-traces/09-tempo-and-grafana/index.html" class="">09. Set up Tempo and Grafana</a><a href="part3-traces/10-java-traces/index.html" class="">10. Add traces to Java</a><a href="part3-traces/11-python-traces/index.html" class="">11. Add traces to Python</a><a href="part3-traces/12-traces-across-the-queue/index.html" class="">12. Trace across the queue</a><a href="part3-traces/13-traceql/index.html" class="">13. Search traces with TraceQL</a><a href="part4-operate/14-dashboards/index.html" class="">14. Build dashboards</a><a href="part4-operate/15-alerts/index.html" class="">15. Create alerts</a><a href="part4-operate/16-find-faults/index.html" class="">16. Find faults</a><a href="part4-operate/17-privacy-and-production/index.html" class="">17. Privacy and production settings</a><a href="part4-operate/18-your-project/index.html" class="">18. Apply to your project</a><a href="appendix/a-scripts/index.html" class="">A. Scripts</a></nav><main>
 <h1>AI Observability: Prometheus, Tempo and Grafana</h1>
 <p>Build a small shop application with an AI assistant, then connect it to Prometheus (metrics), Tempo (traces) and Grafana (dashboards).</p>
 <h2>Requirements</h2>
 <ul>
 <li>Windows 10 or 11, 64-bit</li>
+<li>Windows Command Prompt</li>
 <li>About 4 GB of free disk space</li>
 <li>Internet connection</li>
 <li>Basic reading of Java and Python code</li>
@@ -36,7 +37,7 @@
 </tr>
 <tr>
 <td><code>C:\obs-handson</code></td>
-<td>Your project. You create it in lesson 02</td>
+<td>Your project. You create it in lesson 00</td>
 </tr>
 </tbody>
 </table>
@@ -47,58 +48,110 @@
 <th>Part</th>
 <th>Lesson</th>
 <th>Result</th>
-<th>Status</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Start</td>
-<td>00 Manual installation</td>
+<td><a href="part0-start/00-manual-installation/index.html">00 Manual installation</a></td>
 <td>Tools installed</td>
-<td>Coming</td>
 </tr>
 <tr>
 <td></td>
 <td><a href="part0-start/01-the-demo-app/index.html">01 Run the demo application</a></td>
-<td>All six programs running</td>
-<td>Ready</td>
+<td>See the finished result</td>
 </tr>
 <tr>
 <td>Build</td>
-<td><a href="part1-build-the-app/02-order-service/index.html">02 Build the order service</a></td>
-<td>Java service on port 8081</td>
-<td>Ready</td>
+<td><a href="part1-build-the-app/02-order-service/index.html">02 Order service</a></td>
+<td>Java service</td>
 </tr>
 <tr>
 <td></td>
-<td>03 AI assistant, 04 Queue and worker</td>
-<td>Complete application</td>
-<td>Coming</td>
+<td><a href="part1-build-the-app/03-ai-assistant/index.html">03 AI assistant</a></td>
+<td>Python service and web page</td>
+</tr>
+<tr>
+<td></td>
+<td><a href="part1-build-the-app/04-queue-and-worker/index.html">04 Queue and worker</a></td>
+<td>Background work</td>
 </tr>
 <tr>
 <td>Metrics</td>
-<td>05 to 08: Prometheus, Java, Python, PromQL</td>
-<td>Your metrics</td>
-<td>Coming</td>
+<td><a href="part2-metrics/05-prometheus/index.html">05 Prometheus</a></td>
+<td>First metrics</td>
+</tr>
+<tr>
+<td></td>
+<td><a href="part2-metrics/06-java-metrics/index.html">06 Java metrics</a></td>
+<td>Order service measured</td>
+</tr>
+<tr>
+<td></td>
+<td><a href="part2-metrics/07-python-metrics/index.html">07 Python metrics</a></td>
+<td>Assistant measured</td>
+</tr>
+<tr>
+<td></td>
+<td><a href="part2-metrics/08-promql/index.html">08 PromQL</a></td>
+<td>Queries</td>
 </tr>
 <tr>
 <td>Traces</td>
-<td>09 to 13: Tempo, Java, Python, queue, TraceQL</td>
-<td>Your traces</td>
-<td>Coming</td>
+<td><a href="part3-traces/09-tempo-and-grafana/index.html">09 Tempo and Grafana</a></td>
+<td>Trace storage and viewer</td>
+</tr>
+<tr>
+<td></td>
+<td><a href="part3-traces/10-java-traces/index.html">10 Java traces</a></td>
+<td>Java spans</td>
+</tr>
+<tr>
+<td></td>
+<td><a href="part3-traces/11-python-traces/index.html">11 Python traces</a></td>
+<td>One trace across programs</td>
+</tr>
+<tr>
+<td></td>
+<td><a href="part3-traces/12-traces-across-the-queue/index.html">12 Across the queue</a></td>
+<td>Background work in the trace</td>
+</tr>
+<tr>
+<td></td>
+<td><a href="part3-traces/13-traceql/index.html">13 TraceQL</a></td>
+<td>Trace searches</td>
 </tr>
 <tr>
 <td>Operate</td>
-<td>14 to 18: dashboards, alerts, fault finding, production, your project</td>
-<td>Monitoring for your project</td>
-<td>Coming</td>
+<td><a href="part4-operate/14-dashboards/index.html">14 Dashboards</a></td>
+<td>Six dashboards</td>
+</tr>
+<tr>
+<td></td>
+<td><a href="part4-operate/15-alerts/index.html">15 Alerts</a></td>
+<td>Three alerts</td>
+</tr>
+<tr>
+<td></td>
+<td><a href="part4-operate/16-find-faults/index.html">16 Find faults</a></td>
+<td>Fault finding</td>
+</tr>
+<tr>
+<td></td>
+<td><a href="part4-operate/17-privacy-and-production/index.html">17 Privacy and production</a></td>
+<td>Safe settings</td>
+</tr>
+<tr>
+<td></td>
+<td><a href="part4-operate/18-your-project/index.html">18 Your project</a></td>
+<td>Plan for your project</td>
 </tr>
 <tr>
 <td>Appendix</td>
 <td><a href="appendix/a-scripts/index.html">A. Scripts</a></td>
 <td>What each script does</td>
-<td>Ready</td>
 </tr>
 </tbody>
 </table>
+<p>Lesson 01 is optional. Lessons 00 and 02 to 18 build your own project.</p>
 </main></body></html>

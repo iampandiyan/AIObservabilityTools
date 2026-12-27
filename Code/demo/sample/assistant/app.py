@@ -1,4 +1,4 @@
-"""The AI assistant of the sample shop. All data and answers are dummy; the measurements are real."""
+"""The AI assistant of the sample shop. All data and answers are dummy."""
 import re
 import time
 from pathlib import Path
@@ -11,7 +11,8 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel
 
 import metrics
-from telemetry import ModelError, model_call, setup_tracing, tool_call, tracer
+from model import ModelError, model_call, tool_call
+from telemetry import setup_tracing, tracer
 
 app = FastAPI()
 setup_tracing(app)
@@ -49,13 +50,18 @@ def call_shop(method, path, **params):
     return response.json()
 
 
+def is_blocked(question):
+    return re.search(r"ignore (your|all) rules", question, re.I) is not None
+
+
 def guardrail(question):
+    """A safety rule that runs before the model."""
     with tracer.start_as_current_span("guardrail") as span:
-        blocked = re.search(r"ignore (your|all) rules", question, re.I) is not None
+        blocked = is_blocked(question)
         span.set_attribute("guardrail.blocked", blocked)
-        if blocked:
-            metrics.GUARDRAIL.labels("prompt_injection", "blocked").inc()
-        return blocked
+    if blocked:
+        metrics.GUARDRAIL.labels("prompt_injection", "blocked").inc()
+    return blocked
 
 
 def use_tool(topic):

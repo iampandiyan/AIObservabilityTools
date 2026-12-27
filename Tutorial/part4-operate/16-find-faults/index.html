@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>16. Find faults</title>
+<link rel="stylesheet" href="../../assets/style.css"><script src="../../assets/app.js" defer></script><script src="../../assets/play.js" defer></script></head>
+<body><nav><b>AI Observability</b><a href="../../00-README-setup-and-roadmap.html" class="">Start here</a><a href="../../part0-start/00-manual-installation/index.html" class="">00. Manual installation</a><a href="../../part0-start/01-the-demo-app/index.html" class="">01. Run the demo application</a><a href="../../part1-build-the-app/02-order-service/index.html" class="">02. Build the order service</a><a href="../../part1-build-the-app/03-ai-assistant/index.html" class="">03. Build the AI assistant</a><a href="../../part1-build-the-app/04-queue-and-worker/index.html" class="">04. Add a queue and a worker</a><a href="../../part2-metrics/05-prometheus/index.html" class="">05. Collect metrics with Prometheus</a><a href="../../part2-metrics/06-java-metrics/index.html" class="">06. Add metrics to Java</a><a href="../../part2-metrics/07-python-metrics/index.html" class="">07. Add metrics to Python</a><a href="../../part2-metrics/08-promql/index.html" class="">08. Query metrics with PromQL</a><a href="../../part3-traces/09-tempo-and-grafana/index.html" class="">09. Set up Tempo and Grafana</a><a href="../../part3-traces/10-java-traces/index.html" class="">10. Add traces to Java</a><a href="../../part3-traces/11-python-traces/index.html" class="">11. Add traces to Python</a><a href="../../part3-traces/12-traces-across-the-queue/index.html" class="">12. Trace across the queue</a><a href="../../part3-traces/13-traceql/index.html" class="">13. Search traces with TraceQL</a><a href="../14-dashboards/index.html" class="">14. Build dashboards</a><a href="../15-alerts/index.html" class="">15. Create alerts</a><a href="index.html" class="here">16. Find faults</a><a href="../17-privacy-and-production/index.html" class="">17. Privacy and production settings</a><a href="../18-your-project/index.html" class="">18. Apply to your project</a><a href="../../appendix/a-scripts/index.html" class="">A. Scripts</a></nav><main>
+<h1>16. Find faults</h1>
+<p><strong>Objective:</strong> use metrics and traces to find the cause of three faults.</p>
+<h2>Prerequisites</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lesson 15</td>
+<td>All programs running</td>
+</tr>
+</tbody>
+</table>
+<p>Work in this order: <strong>alert or dashboard</strong> (what is wrong) &gt; <strong>trace</strong> (where) &gt; <strong>program window</strong> (why).</p>
+<h2>Steps</h2>
+<h3>Step 1. Fault: questions about orders fail</h3>
+<p>Press <strong>Ctrl+C</strong> in the order window, then ask:</p>
+<!-- stop: order -->
+
+<pre><code class="language-bat">curl -s -X POST http://127.0.0.1:8000/chat -H &quot;Content-Type: application/json&quot; -d &quot;{\&quot;topic\&quot;:\&quot;order\&quot;}&quot;
+</code></pre>
+<p><strong>Expected result:</strong> <code>The shop did not answer. Is order-service running?</code></p>
+<!-- check: output | did not answer -->
+
+<table>
+<thead>
+<tr>
+<th>Look at</th>
+<th>Finding</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Prometheus: <code>up</code></td>
+<td><code>order-service</code> is <code>0</code></td>
+</tr>
+<tr>
+<td>Tempo: <code>{ status = error }</code></td>
+<td>The <code>execute_tool get_order</code> span failed</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fix:</strong> start the service in the order window.</p>
+<pre><code class="language-bat">java -jar order-service\target\order-service.jar
+</code></pre>
+<!-- check: http://127.0.0.1:8081/wallet | 2400 -->
+
+<h3>Step 2. Fault: reviews are processed late</h3>
+<pre><code class="language-bat">for /l %i in (1,1,60) do @curl -s -o NUL -X POST &quot;http://127.0.0.1:8081/reviews?text=Nice&quot;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Look at</th>
+<th>Finding</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Prometheus: <code>shop_queue_size</code></td>
+<td>Rises, then falls slowly</td>
+</tr>
+<tr>
+<td>Dashboard <strong>Database and queue</strong></td>
+<td>The same as a graph</td>
+</tr>
+</tbody>
+</table>
+<!-- check: http://127.0.0.1:9090/api/v1/query?query=max_over_time(shop_queue_size%5B1m%5D) | value -->
+
+<p><strong>Cause:</strong> reviews arrive faster than one worker can check them.</p>
+<h3>Step 3. Fault: some answers are slow</h3>
+<pre><code class="language-bat">curl -s -X POST http://127.0.0.1:8000/chat -H &quot;Content-Type: application/json&quot; -d &quot;{\&quot;topic\&quot;:\&quot;slow\&quot;}&quot;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Look at</th>
+<th>Finding</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tempo: <code>{ duration &gt; 3s }</code></td>
+<td>The second <code>chat demo-mini</code> span takes about 4 seconds</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Cause:</strong> the model call, not the database or the order service.</p>
+<!-- check: http://127.0.0.1:3200/api/search?q=%7Bduration%3E3s%7D | assistant -->
+
+<h2>Verify</h2>
+<ul>
+<li>☐ For each fault you named the cause before reading it here</li>
+<li>☐ All programs are running again</li>
+</ul>
+<h2>Adapt to your project</h2>
+<p>Write this table for your own system:</p>
+<table>
+<thead>
+<tr>
+<th>Alert</th>
+<th>First query</th>
+<th>Likely causes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Next:</strong> <a href="../17-privacy-and-production/index.html">17. Privacy and production settings</a></p>
+</main></body></html>

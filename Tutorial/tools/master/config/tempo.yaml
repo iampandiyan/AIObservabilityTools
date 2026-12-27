@@ -1,0 +1,33 @@
+# Tempo keeps traces. One process, files on your own disk.
+server:
+  http_listen_address: 127.0.0.1
+  http_listen_port: 3200            # Grafana reads traces here
+  grpc_listen_address: 127.0.0.1
+
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        http:
+          endpoint: 127.0.0.1:4318  # apps send traces here
+
+storage:
+  trace:
+    backend: local
+    wal:
+      path: ./data/tempo/wal
+    local:
+      path: ./data/tempo/blocks
+
+usage_report:
+  reporting_enabled: false
+
+# Keep traces for 24 hours, then delete them (Tempo's default is 14 days)
+backend_scheduler:
+  provider:
+    compaction:
+      compaction:
+        block_retention: 24h
+backend_worker:
+  compaction:
+    block_retention: 24h

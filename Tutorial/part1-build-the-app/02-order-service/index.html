@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>02. Build the order service</title>
 <link rel="stylesheet" href="../../assets/style.css"><script src="../../assets/app.js" defer></script><script src="../../assets/play.js" defer></script></head>
-<body><nav><b>AI Observability</b><a href="../../00-README-setup-and-roadmap.html" class="">Start here</a><a href="../../part0-start/01-the-demo-app/index.html" class="">01. Run the demo application</a><a href="index.html" class="here">02. Build the order service</a><a href="../../appendix/a-scripts/index.html" class="">A. Scripts</a><a class="soon">00. Manual installation (coming)</a><a class="soon">03. AI assistant (coming)</a><a class="soon">04. Queue and worker (coming)</a><a class="soon">05-08. Metrics (coming)</a><a class="soon">09-13. Traces (coming)</a><a class="soon">14-18. Operate (coming)</a></nav><main>
+<body><nav><b>AI Observability</b><a href="../../00-README-setup-and-roadmap.html" class="">Start here</a><a href="../../part0-start/00-manual-installation/index.html" class="">00. Manual installation</a><a href="../../part0-start/01-the-demo-app/index.html" class="">01. Run the demo application</a><a href="index.html" class="here">02. Build the order service</a><a href="../03-ai-assistant/index.html" class="">03. Build the AI assistant</a><a href="../04-queue-and-worker/index.html" class="">04. Add a queue and a worker</a><a href="../../part2-metrics/05-prometheus/index.html" class="">05. Collect metrics with Prometheus</a><a href="../../part2-metrics/06-java-metrics/index.html" class="">06. Add metrics to Java</a><a href="../../part2-metrics/07-python-metrics/index.html" class="">07. Add metrics to Python</a><a href="../../part2-metrics/08-promql/index.html" class="">08. Query metrics with PromQL</a><a href="../../part3-traces/09-tempo-and-grafana/index.html" class="">09. Set up Tempo and Grafana</a><a href="../../part3-traces/10-java-traces/index.html" class="">10. Add traces to Java</a><a href="../../part3-traces/11-python-traces/index.html" class="">11. Add traces to Python</a><a href="../../part3-traces/12-traces-across-the-queue/index.html" class="">12. Trace across the queue</a><a href="../../part3-traces/13-traceql/index.html" class="">13. Search traces with TraceQL</a><a href="../../part4-operate/14-dashboards/index.html" class="">14. Build dashboards</a><a href="../../part4-operate/15-alerts/index.html" class="">15. Create alerts</a><a href="../../part4-operate/16-find-faults/index.html" class="">16. Find faults</a><a href="../../part4-operate/17-privacy-and-production/index.html" class="">17. Privacy and production settings</a><a href="../../part4-operate/18-your-project/index.html" class="">18. Apply to your project</a><a href="../../appendix/a-scripts/index.html" class="">A. Scripts</a></nav><main>
 <h1>02. Build the order service</h1>
 <p><strong>Objective:</strong> build a Java service on port 8081 with an in-memory database and sample data. Monitoring is added in later lessons.</p>
 <p><img alt="Order service" src="images/order-service.png" /></p>
@@ -12,30 +12,21 @@
 <tr>
 <th>Item</th>
 <th>Requirement</th>
-<th>Check</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Java</td>
-<td>Version 21</td>
-<td><code>java -version</code></td>
-</tr>
-<tr>
-<td>Project location</td>
-<td><code>COURSE</code> set (lesson 01, step 1)</td>
-<td><code>echo %COURSE%</code></td>
+<td>Lesson 00</td>
+<td>Tools installed</td>
 </tr>
 <tr>
 <td>Port 8081</td>
-<td>Not in use</td>
-<td>The demo from lesson 01 is stopped</td>
+<td>Not in use. Stop the demo of lesson 01</td>
 </tr>
 </tbody>
 </table>
-<p>If <code>java -version</code> fails and you completed lesson 01, run these in your Command Prompt:</p>
-<pre><code class="language-bat">set &quot;JAVA_HOME=%COURSE%\demo\tools\jdk&quot;
-set &quot;PATH=%JAVA_HOME%\bin;%PATH%&quot;
+<p>Run every command in a <strong>project window</strong> (lesson 00, step 1):</p>
+<pre><code class="language-bat">C:\obs-handson\env.bat
 </code></pre>
 <p><strong>To create a file</strong>, run <code>notepad</code> with the file path, answer <strong>Yes</strong>, paste the code and save:</p>
 <pre><code class="language-bat">notepad order-service\pom.xml
@@ -83,11 +74,9 @@ set &quot;PATH=%JAVA_HOME%\bin;%PATH%&quot;
 </tbody>
 </table>
 <h2>Steps</h2>
-<h3>Step 1. Create the project folder and copy the build tool</h3>
+<h3>Step 1. Copy the build tool</h3>
 <p>The Maven wrapper (<code>mvnw</code>) builds Java projects without installing Maven.</p>
-<pre><code class="language-bat">mkdir C:\obs-handson
-cd /d C:\obs-handson
-set &quot;REF=%COURSE%\reference\lesson-02&quot;
+<pre><code class="language-bat">set &quot;REF=%COURSE%\reference\lesson-02&quot;
 copy &quot;%REF%\mvnw.cmd&quot;
 copy &quot;%REF%\mvnw&quot;
 copy &quot;%REF%\.gitignore&quot;
@@ -95,7 +84,7 @@ xcopy &quot;%REF%\.mvn&quot; .mvn\ /E /I
 mvnw.cmd -v
 </code></pre>
 <p><strong>Expected result:</strong> <code>Apache Maven 3.9.16</code> and <code>Java version: 21</code>. The first run downloads Maven.
-<strong>If it fails:</strong> <code>JAVA_HOME</code> error: see Prerequisites.</p>
+<strong>If it fails:</strong> <code>JAVA_HOME</code> error: run <code>C:\obs-handson\env.bat</code>.</p>
 <h3>Step 2. Define the libraries</h3>
 <pre><code class="language-bat">mkdir order-service\src\main\java\demo\shop order-service\src\main\resources
 </code></pre>
@@ -310,17 +299,22 @@ public class ShopController {
 <p><strong>Expected result:</strong> no errors, and <code>order-service\target\order-service.jar</code> exists.
 <strong>If it fails:</strong> <code>cannot find symbol</code>: copy the whole file again.</p>
 <h3>Step 7. Start the service</h3>
+<!-- stop: order -->
+
 <pre><code class="language-bat">java -jar order-service\target\order-service.jar
 </code></pre>
 <p><strong>Expected result:</strong> <code>Tomcat started on port 8081</code> and <code>Started OrderServiceApplication</code>.
 <strong>If it fails:</strong> <code>Port 8081 was already in use</code>: stop the demo (lesson 01, step 14). If you used <code>start.bat</code>, run <code>stop.bat</code> in <code>Code\demo</code>.</p>
 <h3>Step 8. Call the service</h3>
-<p>In a second terminal:</p>
+<p>In a second project window:</p>
 <pre><code class="language-bat">curl -s http://127.0.0.1:8081/orders/1
 curl -s &quot;http://127.0.0.1:8081/products?q=key&quot;
 curl -s http://127.0.0.1:8081/wallet
 curl -s -X POST &quot;http://127.0.0.1:8081/checkout?item=keyboard&quot;
 </code></pre>
+<!-- check: output | "balance":2400 -->
+<!-- check: output | "status":"PLACED" -->
+
 <p><strong>Expected result</strong> (field order may differ):</p>
 <pre><code class="language-text">{&quot;ID&quot;:1,&quot;ITEM&quot;:&quot;keyboard&quot;,&quot;STATUS&quot;:&quot;SHIPPED&quot;}
 [{&quot;NAME&quot;:&quot;keyboard&quot;,&quot;PRICE&quot;:1500,&quot;STOCK&quot;:1000000}]
@@ -355,7 +349,12 @@ curl -s -o NUL -w &quot;%{http_code}\n&quot; -X POST &quot;http://127.0.0.1:8081
 </tr>
 </tbody>
 </table>
-<p>Press <strong>Ctrl+C</strong> in the first terminal to stop the service.</p>
+<!-- check: output | 402 -->
+<!-- check: output | 409 -->
+
+<p>Press <strong>Ctrl+C</strong> in the first window to stop the service.</p>
+<!-- stop: order -->
+
 <h2>Verify</h2>
 <ul>
 <li>☐ The build finishes without errors</li>
@@ -385,5 +384,5 @@ curl -s -o NUL -w &quot;%{http_code}\n&quot; -X POST &quot;http://127.0.0.1:8081
 </tr>
 </tbody>
 </table>
-<p><strong>Next:</strong> 03. Build the AI assistant (coming).</p>
+<p><strong>Next:</strong> <a href="../03-ai-assistant/index.html">03. Build the AI assistant</a></p>
 </main></body></html>

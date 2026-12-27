@@ -1,0 +1,29 @@
+# Prometheus keeps numbers over time. It visits each address below and reads the numbers.
+global:
+  scrape_interval: 5s        # how often to visit. 15s to 60s is usual in real projects
+  evaluation_interval: 5s    # how often to check alert rules⟦15⟧
+⟦15⟧
+rule_files:⟦15⟧
+  - alerts.yml⟦15⟧
+
+scrape_configs:
+  - job_name: prometheus     # Prometheus reads its own numbers too
+    static_configs:
+      - targets: ["127.0.0.1:9090"]
+
+  - job_name: practice       # the tiny program from lesson 05
+    static_configs:
+      - targets: ["127.0.0.1:8010"]
+⟦06⟧
+  - job_name: order-service  # Java⟦06⟧
+    metrics_path: /actuator/prometheus⟦06⟧
+    static_configs:⟦06⟧
+      - targets: ["127.0.0.1:8081"]⟦06⟧
+⟦07⟧
+  - job_name: assistant      # Python AI assistant⟦07⟧
+    static_configs:⟦07⟧
+      - targets: ["127.0.0.1:8000"]⟦07⟧
+⟦09⟧
+  - job_name: tempo⟦09⟧
+    static_configs:⟦09⟧
+      - targets: ["127.0.0.1:3200"]⟦09⟧

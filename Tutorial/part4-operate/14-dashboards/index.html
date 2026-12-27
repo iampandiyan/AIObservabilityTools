@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>14. Build dashboards</title>
+<link rel="stylesheet" href="../../assets/style.css"><script src="../../assets/app.js" defer></script><script src="../../assets/play.js" defer></script></head>
+<body><nav><b>AI Observability</b><a href="../../00-README-setup-and-roadmap.html" class="">Start here</a><a href="../../part0-start/00-manual-installation/index.html" class="">00. Manual installation</a><a href="../../part0-start/01-the-demo-app/index.html" class="">01. Run the demo application</a><a href="../../part1-build-the-app/02-order-service/index.html" class="">02. Build the order service</a><a href="../../part1-build-the-app/03-ai-assistant/index.html" class="">03. Build the AI assistant</a><a href="../../part1-build-the-app/04-queue-and-worker/index.html" class="">04. Add a queue and a worker</a><a href="../../part2-metrics/05-prometheus/index.html" class="">05. Collect metrics with Prometheus</a><a href="../../part2-metrics/06-java-metrics/index.html" class="">06. Add metrics to Java</a><a href="../../part2-metrics/07-python-metrics/index.html" class="">07. Add metrics to Python</a><a href="../../part2-metrics/08-promql/index.html" class="">08. Query metrics with PromQL</a><a href="../../part3-traces/09-tempo-and-grafana/index.html" class="">09. Set up Tempo and Grafana</a><a href="../../part3-traces/10-java-traces/index.html" class="">10. Add traces to Java</a><a href="../../part3-traces/11-python-traces/index.html" class="">11. Add traces to Python</a><a href="../../part3-traces/12-traces-across-the-queue/index.html" class="">12. Trace across the queue</a><a href="../../part3-traces/13-traceql/index.html" class="">13. Search traces with TraceQL</a><a href="index.html" class="here">14. Build dashboards</a><a href="../15-alerts/index.html" class="">15. Create alerts</a><a href="../16-find-faults/index.html" class="">16. Find faults</a><a href="../17-privacy-and-production/index.html" class="">17. Privacy and production settings</a><a href="../18-your-project/index.html" class="">18. Apply to your project</a><a href="../../appendix/a-scripts/index.html" class="">A. Scripts</a></nav><main>
+<h1>14. Build dashboards</h1>
+<p><strong>Objective:</strong> create one panel by hand, then load six complete dashboards from files.</p>
+<p><img alt="Support assistant dashboard" src="images/09-support.png" /></p>
+<h2>Prerequisites</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lesson 13</td>
+<td>All programs and traffic running</td>
+</tr>
+</tbody>
+</table>
+<h2>Steps</h2>
+<h3>Step 1. Create a panel</h3>
+<p>In Grafana: <strong>Dashboards &gt; New &gt; New dashboard &gt; Add visualization &gt; Prometheus</strong>. Switch the query to <strong>Code</strong> and enter:</p>
+<pre><code class="language-text">sum by (topic) (rate(assistant_questions_total[1m]))
+</code></pre>
+<p>Set the title to <code>Questions per second</code>, then <strong>Save dashboard</strong> with the name <code>My first dashboard</code>.</p>
+<p><strong>Expected result:</strong> one line for each topic.</p>
+<p><img alt="Editing a panel" src="images/09-edit.png" /></p>
+<h3>Step 2. Load dashboards from files</h3>
+<pre><code class="language-bat">mkdir config\grafana\dashboards
+copy &quot;%COURSE%\reference\lesson-14\config\grafana\dashboards\*.json&quot; config\grafana\dashboards\
+notepad config\grafana\provisioning\dashboards\dashboards.yml
+</code></pre>
+<p><strong>File:</strong> <code>config/grafana/provisioning/dashboards/dashboards.yml</code></p>
+<pre><code class="language-yaml"># Loads every dashboard file from config/grafana/dashboards.
+apiVersion: 1
+providers:
+  - name: sample
+    folder: Sample shop
+    type: file
+    allowUiUpdates: true
+    options:
+      path: config/grafana/dashboards
+</code></pre>
+<p><strong>Expected result:</strong> <code>6 file(s) copied.</code></p>
+<h3>Step 3. Restart Grafana</h3>
+<p>In the Grafana window, press <strong>Ctrl+C</strong>, then:</p>
+<!-- stop: grafana -->
+
+<pre><code class="language-bat">set &quot;GF_PATHS_DATA=%CD%\data\grafana&quot;
+set &quot;GF_PATHS_LOGS=%CD%\data\grafana\logs&quot;
+set &quot;GF_PATHS_PROVISIONING=%CD%\config\grafana\provisioning&quot;
+%TOOLS%\grafana\bin\grafana.exe server --homepath %TOOLS%\grafana --config config\grafana\grafana.ini
+</code></pre>
+<p><strong>Expected result:</strong> <strong>Dashboards &gt; Sample shop</strong> lists six dashboards.</p>
+<!-- check: http://127.0.0.1:3000/api/search?type=dash-db | Support assistant -->
+<!-- check: http://127.0.0.1:3000/api/search?type=dash-db | Database and queue -->
+
+<table>
+<thead>
+<tr>
+<th>Dashboard</th>
+<th>Shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Support assistant</td>
+<td>Questions, errors, answer time, tools</td>
+</tr>
+<tr>
+<td>AI calls and cost</td>
+<td>Model calls, tokens, cost</td>
+</tr>
+<tr>
+<td>AI pipeline: review checks</td>
+<td>Queue worker</td>
+</tr>
+<tr>
+<td>Checkout and events</td>
+<td>Orders, payment failures, refunds</td>
+</tr>
+<tr>
+<td>Services</td>
+<td>Programs up, memory, requests</td>
+</tr>
+<tr>
+<td>Database and queue</td>
+<td>Connections, queue size</td>
+</tr>
+</tbody>
+</table>
+<p>To see the query of a panel: open its menu, then <strong>Edit</strong>.</p>
+<h2>Verify</h2>
+<ul>
+<li>☐ Each dashboard shows data</li>
+<li>☐ You opened one panel and read its query</li>
+</ul>
+<h2>Adapt to your project</h2>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Change to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Panel queries</td>
+<td>Your metric names</td>
+</tr>
+<tr>
+<td>First row</td>
+<td>The 3 or 4 numbers your team checks first</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Next:</strong> <a href="../15-alerts/index.html">15. Create alerts</a></p>
+</main></body></html>

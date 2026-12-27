@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>13. Search traces with TraceQL</title>
+<link rel="stylesheet" href="../../assets/style.css"><script src="../../assets/app.js" defer></script><script src="../../assets/play.js" defer></script></head>
+<body><nav><b>AI Observability</b><a href="../../00-README-setup-and-roadmap.html" class="">Start here</a><a href="../../part0-start/00-manual-installation/index.html" class="">00. Manual installation</a><a href="../../part0-start/01-the-demo-app/index.html" class="">01. Run the demo application</a><a href="../../part1-build-the-app/02-order-service/index.html" class="">02. Build the order service</a><a href="../../part1-build-the-app/03-ai-assistant/index.html" class="">03. Build the AI assistant</a><a href="../../part1-build-the-app/04-queue-and-worker/index.html" class="">04. Add a queue and a worker</a><a href="../../part2-metrics/05-prometheus/index.html" class="">05. Collect metrics with Prometheus</a><a href="../../part2-metrics/06-java-metrics/index.html" class="">06. Add metrics to Java</a><a href="../../part2-metrics/07-python-metrics/index.html" class="">07. Add metrics to Python</a><a href="../../part2-metrics/08-promql/index.html" class="">08. Query metrics with PromQL</a><a href="../09-tempo-and-grafana/index.html" class="">09. Set up Tempo and Grafana</a><a href="../10-java-traces/index.html" class="">10. Add traces to Java</a><a href="../11-python-traces/index.html" class="">11. Add traces to Python</a><a href="../12-traces-across-the-queue/index.html" class="">12. Trace across the queue</a><a href="index.html" class="here">13. Search traces with TraceQL</a><a href="../../part4-operate/14-dashboards/index.html" class="">14. Build dashboards</a><a href="../../part4-operate/15-alerts/index.html" class="">15. Create alerts</a><a href="../../part4-operate/16-find-faults/index.html" class="">16. Find faults</a><a href="../../part4-operate/17-privacy-and-production/index.html" class="">17. Privacy and production settings</a><a href="../../part4-operate/18-your-project/index.html" class="">18. Apply to your project</a><a href="../../appendix/a-scripts/index.html" class="">A. Scripts</a></nav><main>
+<h1>13. Search traces with TraceQL</h1>
+<p><strong>Objective:</strong> find failed, slow and specific requests.</p>
+<p><img alt="Searching for errors" src="images/08-error.png" /></p>
+<h2>Prerequisites</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lesson 12</td>
+<td>All programs running</td>
+</tr>
+</tbody>
+</table>
+<h2>Steps</h2>
+<h3>Step 1. Create traffic</h3>
+<p>In the traffic window:</p>
+<!-- stop: traffic -->
+
+<pre><code class="language-bat">.venv\Scripts\python.exe scripts\traffic.py 600
+</code></pre>
+<h3>Step 2. Run the searches</h3>
+<p>In Grafana, <strong>Explore &gt; Tempo &gt; TraceQL</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>To find</th>
+<th>Query</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Failed requests</td>
+<td><code>{ status = error }</code></td>
+</tr>
+<tr>
+<td>Requests slower than 3 seconds</td>
+<td><code>{ duration &gt; 3s }</code></td>
+</tr>
+<tr>
+<td>One tool</td>
+<td><code>{ span.gen_ai.tool.name = "refund_order" }</code></td>
+</tr>
+<tr>
+<td>Blocked questions</td>
+<td><code>{ span.guardrail.blocked = true }</code></td>
+</tr>
+<tr>
+<td>Large model calls</td>
+<td><code>{ span.gen_ai.usage.input_tokens &gt; 250 }</code></td>
+</tr>
+<tr>
+<td>Slow steps of one service</td>
+<td><code>{ resource.service.name = "order-service" &amp;&amp; duration &gt; 200ms }</code></td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>resource.</code></td>
+<td>A property of the program</td>
+</tr>
+<tr>
+<td><code>span.</code></td>
+<td>A property of one step</td>
+</tr>
+<tr>
+<td><code>&amp;&amp;</code></td>
+<td>Both conditions</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Expected result:</strong> each query returns a list. Open one trace from each.</p>
+<!-- check: http://127.0.0.1:3200/api/search?q=%7Bstatus%3Derror%7D | traceID -->
+<!-- check: http://127.0.0.1:3200/api/search?q=%7Bspan.guardrail.blocked%3Dtrue%7D | traceID -->
+
+<h3>Step 3. Record question and answer text</h3>
+<p>Text can contain private data. Use this only with test data.</p>
+<p>In the assistant window, press <strong>Ctrl+C</strong>, then:</p>
+<!-- stop: assistant -->
+
+<pre><code class="language-bat">set &quot;CAPTURE_TEXT=true&quot;
+.venv\Scripts\python.exe assistant\app.py
+</code></pre>
+<!-- check: http://127.0.0.1:8000/health | up -->
+
+<p>In a third project window:</p>
+<pre><code class="language-bat">curl -s -X POST http://127.0.0.1:8000/chat -H &quot;Content-Type: application/json&quot; -d &quot;{\&quot;topic\&quot;:\&quot;policy\&quot;}&quot;
+</code></pre>
+<pre><code class="language-text">{ span.assistant.answer != &quot;&quot; }
+</code></pre>
+<p><strong>Expected result:</strong> the <code>chat demo-mini</code> span shows <code>assistant.prompt</code> and <code>assistant.answer</code>.</p>
+<!-- check: http://127.0.0.1:3200/api/search?q=%7Bspan.assistant.answer!%3D%22%22%7D | traceID -->
+
+<h3>Step 4. Turn text recording off</h3>
+<p>In the assistant window, press <strong>Ctrl+C</strong>, then:</p>
+<!-- stop: assistant -->
+
+<pre><code class="language-bat">set &quot;CAPTURE_TEXT=&quot;
+.venv\Scripts\python.exe assistant\app.py
+</code></pre>
+<!-- check: http://127.0.0.1:8000/health | up -->
+
+<h2>Verify</h2>
+<ul>
+<li>☐ You found one failed, one slow and one blocked request</li>
+<li>☐ <code>CAPTURE_TEXT</code> is off again</li>
+</ul>
+<h2>Adapt to your project</h2>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Change to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Names in queries</td>
+<td>The span names and properties of your programs</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Next:</strong> <a href="../../part4-operate/14-dashboards/index.html">14. Build dashboards</a></p>
+</main></body></html>

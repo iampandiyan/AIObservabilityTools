@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>18. Apply to your project</title>
+<link rel="stylesheet" href="../../assets/style.css"><script src="../../assets/app.js" defer></script><script src="../../assets/play.js" defer></script></head>
+<body><nav><b>AI Observability</b><a href="../../00-README-setup-and-roadmap.html" class="">Start here</a><a href="../../part0-start/00-manual-installation/index.html" class="">00. Manual installation</a><a href="../../part0-start/01-the-demo-app/index.html" class="">01. Run the demo application</a><a href="../../part1-build-the-app/02-order-service/index.html" class="">02. Build the order service</a><a href="../../part1-build-the-app/03-ai-assistant/index.html" class="">03. Build the AI assistant</a><a href="../../part1-build-the-app/04-queue-and-worker/index.html" class="">04. Add a queue and a worker</a><a href="../../part2-metrics/05-prometheus/index.html" class="">05. Collect metrics with Prometheus</a><a href="../../part2-metrics/06-java-metrics/index.html" class="">06. Add metrics to Java</a><a href="../../part2-metrics/07-python-metrics/index.html" class="">07. Add metrics to Python</a><a href="../../part2-metrics/08-promql/index.html" class="">08. Query metrics with PromQL</a><a href="../../part3-traces/09-tempo-and-grafana/index.html" class="">09. Set up Tempo and Grafana</a><a href="../../part3-traces/10-java-traces/index.html" class="">10. Add traces to Java</a><a href="../../part3-traces/11-python-traces/index.html" class="">11. Add traces to Python</a><a href="../../part3-traces/12-traces-across-the-queue/index.html" class="">12. Trace across the queue</a><a href="../../part3-traces/13-traceql/index.html" class="">13. Search traces with TraceQL</a><a href="../14-dashboards/index.html" class="">14. Build dashboards</a><a href="../15-alerts/index.html" class="">15. Create alerts</a><a href="../16-find-faults/index.html" class="">16. Find faults</a><a href="../17-privacy-and-production/index.html" class="">17. Privacy and production settings</a><a href="index.html" class="here">18. Apply to your project</a><a href="../../appendix/a-scripts/index.html" class="">A. Scripts</a></nav><main>
+<h1>18. Apply to your project</h1>
+<p><strong>Objective:</strong> add monitoring to your own program, one step at a time.</p>
+<h2>Prerequisites</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lessons 05 to 17</td>
+<td>Completed</td>
+</tr>
+<tr>
+<td>Permission</td>
+<td>From the owner of the system you change</td>
+</tr>
+</tbody>
+</table>
+<h2>Steps</h2>
+<h3>Step 1. Choose what to measure</h3>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Your answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What do users do most?</td>
+<td></td>
+</tr>
+<tr>
+<td>What costs money?</td>
+<td></td>
+</tr>
+<tr>
+<td>What fails or is slow?</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3>Step 2. Add metrics</h3>
+<table>
+<thead>
+<tr>
+<th>Program</th>
+<th>Action</th>
+<th>Lesson</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Java (Spring Boot)</td>
+<td><code>actuator</code> and <code>micrometer-registry-prometheus</code></td>
+<td>06</td>
+</tr>
+<tr>
+<td>Python</td>
+<td><code>prometheus_client</code> and a <code>/metrics</code> address</td>
+<td>07</td>
+</tr>
+<tr>
+<td>Database or server software</td>
+<td>Use its Prometheus exporter</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3>Step 3. Collect</h3>
+<p>Add one <code>job_name</code> per program to <code>prometheus.yml</code>. Check <code>up</code>.</p>
+<h3>Step 4. Add traces</h3>
+<table>
+<thead>
+<tr>
+<th>Program</th>
+<th>Action</th>
+<th>Lesson</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Java</td>
+<td><code>spring-boot-starter-opentelemetry</code></td>
+<td>10</td>
+</tr>
+<tr>
+<td>Python</td>
+<td>OpenTelemetry instrumentation</td>
+<td>11</td>
+</tr>
+<tr>
+<td>Queues</td>
+<td>Pass the trace ID in message headers</td>
+<td>12</td>
+</tr>
+</tbody>
+</table>
+<h3>Step 5. Show and alert</h3>
+<ol>
+<li>One dashboard with requests, errors and response time.</li>
+<li>One alert for "program down".</li>
+<li>One alert for errors.</li>
+</ol>
+<h2>Verify</h2>
+<ul>
+<li>☐ <code>up</code> is <code>1</code> for your program</li>
+<li>☐ One real request is visible as a trace</li>
+<li>☐ One alert has been tested by causing the fault</li>
+</ul>
+<h2>Adapt to your project</h2>
+<table>
+<thead>
+<tr>
+<th>Start with</th>
+<th>Add later</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Metrics of one program</td>
+<td>Traces, business counters, more programs</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Next:</strong> <a href="../../appendix/a-scripts/index.html">A. Scripts</a></p>
+</main></body></html>

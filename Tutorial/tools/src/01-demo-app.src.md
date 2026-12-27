@@ -241,4 +241,4 @@ Python:
 | Service name | `application.properties`, `telemetry.py` | Your program's name |
 | `4318` address | The same two files and `tempo.yaml` | Where your Tempo runs. All must match |
 
-**Next:** [02. Build the order service](../../part1-build-the-app/02-order-service/index.html)
+{{next}}

@@ -8,7 +8,7 @@ groups:
         labels: { severity: critical }
         annotations:
           summary: "{{ $labels.job }} does not answer"
-          what_to_do: "Run check.bat, then read its log file."
+          what_to_do: "Check that the program is running, then read its messages."
 
       - alert: ModelErrors
         expr: sum(rate(assistant_model_calls_total{outcome="error"}[1m])) / sum(rate(assistant_model_calls_total[1m])) > 0.05

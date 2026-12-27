@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>17. Privacy and production settings</title>
+<link rel="stylesheet" href="../../assets/style.css"><script src="../../assets/app.js" defer></script><script src="../../assets/play.js" defer></script></head>
+<body><nav><b>AI Observability</b><a href="../../00-README-setup-and-roadmap.html" class="">Start here</a><a href="../../part0-start/00-manual-installation/index.html" class="">00. Manual installation</a><a href="../../part0-start/01-the-demo-app/index.html" class="">01. Run the demo application</a><a href="../../part1-build-the-app/02-order-service/index.html" class="">02. Build the order service</a><a href="../../part1-build-the-app/03-ai-assistant/index.html" class="">03. Build the AI assistant</a><a href="../../part1-build-the-app/04-queue-and-worker/index.html" class="">04. Add a queue and a worker</a><a href="../../part2-metrics/05-prometheus/index.html" class="">05. Collect metrics with Prometheus</a><a href="../../part2-metrics/06-java-metrics/index.html" class="">06. Add metrics to Java</a><a href="../../part2-metrics/07-python-metrics/index.html" class="">07. Add metrics to Python</a><a href="../../part2-metrics/08-promql/index.html" class="">08. Query metrics with PromQL</a><a href="../../part3-traces/09-tempo-and-grafana/index.html" class="">09. Set up Tempo and Grafana</a><a href="../../part3-traces/10-java-traces/index.html" class="">10. Add traces to Java</a><a href="../../part3-traces/11-python-traces/index.html" class="">11. Add traces to Python</a><a href="../../part3-traces/12-traces-across-the-queue/index.html" class="">12. Trace across the queue</a><a href="../../part3-traces/13-traceql/index.html" class="">13. Search traces with TraceQL</a><a href="../14-dashboards/index.html" class="">14. Build dashboards</a><a href="../15-alerts/index.html" class="">15. Create alerts</a><a href="../16-find-faults/index.html" class="">16. Find faults</a><a href="index.html" class="here">17. Privacy and production settings</a><a href="../18-your-project/index.html" class="">18. Apply to your project</a><a href="../../appendix/a-scripts/index.html" class="">A. Scripts</a></nav><main>
+<h1>17. Privacy and production settings</h1>
+<p><strong>Objective:</strong> know what to change before using this on a real system.</p>
+<h2>Prerequisites</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lesson 16</td>
+<td>Completed</td>
+</tr>
+</tbody>
+</table>
+<h2>Steps</h2>
+<h3>Step 1. Check for private data</h3>
+<table>
+<thead>
+<tr>
+<th>Place</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Metric labels</td>
+<td>No names, emails, order numbers or question text</td>
+</tr>
+<tr>
+<td>Span properties</td>
+<td>No passwords, keys or personal data</td>
+</tr>
+<tr>
+<td>AI text</td>
+<td>Keep <code>CAPTURE_TEXT</code> off unless you have permission</td>
+</tr>
+<tr>
+<td>Addresses</td>
+<td>Avoid personal data in the URL</td>
+</tr>
+</tbody>
+</table>
+<h3>Step 2. Keep only part of the traces</h3>
+<p>Press <strong>Ctrl+C</strong> in the order window, then start with 10 percent sampling:</p>
+<!-- stop: order -->
+
+<pre><code class="language-bat">java -jar order-service\target\order-service.jar --management.tracing.sampling.probability=0.1
+</code></pre>
+<!-- check: http://127.0.0.1:8081/wallet | 2400 -->
+
+<p>In the assistant window, press <strong>Ctrl+C</strong>, then:</p>
+<!-- stop: assistant -->
+
+<pre><code class="language-bat">set &quot;TRACING_SAMPLING=0.1&quot;
+.venv\Scripts\python.exe assistant\app.py
+</code></pre>
+<!-- check: http://127.0.0.1:8000/health | up -->
+
+<p><strong>Expected result:</strong> about 1 of 10 new requests appears in Tempo. Metrics still count every request.</p>
+<h3>Step 3. Set how long data is kept</h3>
+<table>
+<thead>
+<tr>
+<th>Data</th>
+<th>Setting</th>
+<th>This course</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Metrics</td>
+<td><code>--storage.tsdb.retention.time</code></td>
+<td>7 days</td>
+</tr>
+<tr>
+<td>Traces</td>
+<td><code>block_retention</code> in <code>tempo.yaml</code></td>
+<td>24 hours</td>
+</tr>
+</tbody>
+</table>
+<h3>Step 4. Protect the tools</h3>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Laptop (this course)</th>
+<th>Server</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Listen address</td>
+<td><code>127.0.0.1</code></td>
+<td>Private network only</td>
+</tr>
+<tr>
+<td>Grafana password</td>
+<td><code>admin</code></td>
+<td>Change it: <strong>Profile &gt; Change password</strong></td>
+</tr>
+<tr>
+<td>Prometheus <code>--web.enable-lifecycle</code></td>
+<td>On</td>
+<td>Off, unless protected</td>
+</tr>
+<tr>
+<td>Transport</td>
+<td>HTTP</td>
+<td>HTTPS</td>
+</tr>
+<tr>
+<td>Management addresses</td>
+<td>Open</td>
+<td>Not reachable from the internet</td>
+</tr>
+</tbody>
+</table>
+<h2>Verify</h2>
+<ul>
+<li>☐ You checked your spans for private data</li>
+<li>☐ You can say how long each kind of data is kept</li>
+</ul>
+<h2>Adapt to your project</h2>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Answer for your project</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Who may see traces?</td>
+<td></td>
+</tr>
+<tr>
+<td>How long must data be kept?</td>
+<td></td>
+</tr>
+<tr>
+<td>What sampling is affordable?</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Next:</strong> <a href="../18-your-project/index.html">18. Apply to your project</a></p>
+</main></body></html>

@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>06. Add metrics to Java</title>
+<link rel="stylesheet" href="../../assets/style.css"><script src="../../assets/app.js" defer></script><script src="../../assets/play.js" defer></script></head>
+<body><nav><b>AI Observability</b><a href="../../00-README-setup-and-roadmap.html" class="">Start here</a><a href="../../part0-start/00-manual-installation/index.html" class="">00. Manual installation</a><a href="../../part0-start/01-the-demo-app/index.html" class="">01. Run the demo application</a><a href="../../part1-build-the-app/02-order-service/index.html" class="">02. Build the order service</a><a href="../../part1-build-the-app/03-ai-assistant/index.html" class="">03. Build the AI assistant</a><a href="../../part1-build-the-app/04-queue-and-worker/index.html" class="">04. Add a queue and a worker</a><a href="../05-prometheus/index.html" class="">05. Collect metrics with Prometheus</a><a href="index.html" class="here">06. Add metrics to Java</a><a href="../07-python-metrics/index.html" class="">07. Add metrics to Python</a><a href="../08-promql/index.html" class="">08. Query metrics with PromQL</a><a href="../../part3-traces/09-tempo-and-grafana/index.html" class="">09. Set up Tempo and Grafana</a><a href="../../part3-traces/10-java-traces/index.html" class="">10. Add traces to Java</a><a href="../../part3-traces/11-python-traces/index.html" class="">11. Add traces to Python</a><a href="../../part3-traces/12-traces-across-the-queue/index.html" class="">12. Trace across the queue</a><a href="../../part3-traces/13-traceql/index.html" class="">13. Search traces with TraceQL</a><a href="../../part4-operate/14-dashboards/index.html" class="">14. Build dashboards</a><a href="../../part4-operate/15-alerts/index.html" class="">15. Create alerts</a><a href="../../part4-operate/16-find-faults/index.html" class="">16. Find faults</a><a href="../../part4-operate/17-privacy-and-production/index.html" class="">17. Privacy and production settings</a><a href="../../part4-operate/18-your-project/index.html" class="">18. Apply to your project</a><a href="../../appendix/a-scripts/index.html" class="">A. Scripts</a></nav><main>
+<h1>06. Add metrics to Java</h1>
+<p><strong>Objective:</strong> the order service publishes web, memory and database metrics, and your own counters for orders and payments.</p>
+<h2>Prerequisites</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lesson 05</td>
+<td>Prometheus running</td>
+</tr>
+</tbody>
+</table>
+<h2>Files</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>File</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>pom.xml</code>, <code>application.properties</code></td>
+<td>Change</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>ShopMetrics.java</code></td>
+<td>Create</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>ShopController.java</code>, <code>ReviewQueue.java</code></td>
+<td>Change</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>prometheus.yml</code></td>
+<td>Change</td>
+</tr>
+</tbody>
+</table>
+<h2>Steps</h2>
+<h3>Step 1. Add the libraries and settings</h3>
+<p>Press <strong>Ctrl+C</strong> in the order window.</p>
+<!-- stop: order -->
+
+<pre><code class="language-bat">notepad order-service\pom.xml
+</code></pre>
+<p>New or changed lines:</p>
+<pre><code class="language-text">    &lt;!-- Metrics: the /actuator/prometheus page --&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-actuator&lt;/artifactId&gt;&lt;/dependency&gt;
+    &lt;dependency&gt;&lt;groupId&gt;io.micrometer&lt;/groupId&gt;&lt;artifactId&gt;micrometer-registry-prometheus&lt;/artifactId&gt;&lt;/dependency&gt;
+</code></pre>
+<p>Replace the whole content of the file:</p>
+<p><strong>File:</strong> <code>order-service/pom.xml</code></p>
+<pre><code class="language-xml">&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;project xmlns=&quot;http://maven.apache.org/POM/4.0.0&quot;&gt;
+  &lt;modelVersion&gt;4.0.0&lt;/modelVersion&gt;
+  &lt;parent&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-parent&lt;/artifactId&gt;
+    &lt;version&gt;4.1.2&lt;/version&gt;
+  &lt;/parent&gt;
+  &lt;groupId&gt;demo&lt;/groupId&gt;
+  &lt;artifactId&gt;order-service&lt;/artifactId&gt;
+  &lt;version&gt;1.0.0&lt;/version&gt;
+  &lt;properties&gt;&lt;java.version&gt;21&lt;/java.version&gt;&lt;/properties&gt;
+  &lt;dependencies&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-webmvc&lt;/artifactId&gt;&lt;/dependency&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-restclient&lt;/artifactId&gt;&lt;/dependency&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-jdbc&lt;/artifactId&gt;&lt;/dependency&gt;
+    &lt;dependency&gt;&lt;groupId&gt;com.h2database&lt;/groupId&gt;&lt;artifactId&gt;h2&lt;/artifactId&gt;&lt;scope&gt;runtime&lt;/scope&gt;&lt;/dependency&gt;
+
+    &lt;!-- Metrics: the /actuator/prometheus page --&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-actuator&lt;/artifactId&gt;&lt;/dependency&gt;
+    &lt;dependency&gt;&lt;groupId&gt;io.micrometer&lt;/groupId&gt;&lt;artifactId&gt;micrometer-registry-prometheus&lt;/artifactId&gt;&lt;/dependency&gt;
+  &lt;/dependencies&gt;
+  &lt;build&gt;
+    &lt;finalName&gt;order-service&lt;/finalName&gt;
+    &lt;plugins&gt;
+      &lt;plugin&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;&lt;/plugin&gt;
+    &lt;/plugins&gt;
+  &lt;/build&gt;
+&lt;/project&gt;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Library</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>actuator</code></td>
+<td>Adds management addresses such as <code>/actuator/health</code></td>
+</tr>
+<tr>
+<td><code>micrometer-registry-prometheus</code></td>
+<td>Writes metrics in the Prometheus format</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-bat">notepad order-service\src\main\resources\application.properties
+</code></pre>
+<p>New or changed lines:</p>
+<pre><code class="language-text"># Metrics: open the Prometheus page
+management.endpoints.web.exposure.include=health,prometheus
+management.metrics.tags.application=order-service
+# Also count request times in buckets, so Prometheus can work out &quot;p95&quot;
+management.metrics.distribution.percentiles-histogram.http.server.requests=true
+</code></pre>
+<p>Replace the whole content of the file:</p>
+<p><strong>File:</strong> <code>order-service/src/main/resources/application.properties</code></p>
+<pre><code class="language-properties">spring.application.name=order-service
+server.port=8081
+server.address=127.0.0.1
+
+# Database inside the program. It starts empty each time.
+spring.datasource.url=jdbc:h2:mem:shop
+
+# Metrics: open the Prometheus page
+management.endpoints.web.exposure.include=health,prometheus
+management.metrics.tags.application=order-service
+# Also count request times in buckets, so Prometheus can work out &quot;p95&quot;
+management.metrics.distribution.percentiles-histogram.http.server.requests=true
+</code></pre>
+<h3>Step 2. Define your own metrics</h3>
+<pre><code class="language-bat">notepad order-service\src\main\java\demo\shop\ShopMetrics.java
+</code></pre>
+<p><strong>File:</strong> <code>order-service/src/main/java/demo/shop/ShopMetrics.java</code></p>
+<pre><code class="language-java">package demo.shop;
+
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+import org.springframework.stereotype.Component;
+
+/** Our own numbers. Spring already counts web requests, memory and database connections. */
+@Component
+public class ShopMetrics {
+
+    private final MeterRegistry registry;
+
+    ShopMetrics(MeterRegistry registry) {
+        this.registry = registry;
+    }
+
+    /** Shows as shop_checkouts_total{result=&quot;...&quot;} */
+    void checkout(String result) {
+        registry.counter(&quot;shop.checkouts&quot;, &quot;result&quot;, result).increment();
+    }
+
+    void refund() {
+        registry.counter(&quot;shop.refunds&quot;).increment();
+    }
+
+    /** Shows as shop_payment_seconds_count, _sum and _bucket */
+    Timer paymentTimer() {
+        return Timer.builder(&quot;shop.payment&quot;).publishPercentileHistogram().register(registry);
+    }
+
+    /** Shows as shop_messages_total{outcome=&quot;...&quot;} */
+    void message(String outcome) {
+        registry.counter(&quot;shop.messages&quot;, &quot;outcome&quot;, outcome).increment();
+    }
+}
+</code></pre>
+<p>A label must have few possible values, such as <code>success</code> or <code>failed</code>. Never use an order number or a customer name.</p>
+<h3>Step 3. Record the metrics</h3>
+<pre><code class="language-bat">notepad order-service\src\main\java\demo\shop\ShopController.java
+</code></pre>
+<p>New or changed lines:</p>
+<pre><code class="language-text">    private final ShopMetrics metrics;
+    ShopController(JdbcTemplate db, ShopMetrics metrics, ReviewQueue reviews) {
+        this.metrics = metrics;
+        metrics.refund();
+            metrics.checkout(&quot;out_of_stock&quot;);
+        metrics.paymentTimer().record(() -&gt; pay(fail));
+        metrics.checkout(&quot;success&quot;);
+            metrics.checkout(&quot;payment_failed&quot;);
+</code></pre>
+<p>Replace the whole content of the file:</p>
+<p><strong>File:</strong> <code>order-service/src/main/java/demo/shop/ShopController.java</code></p>
+<pre><code class="language-java">package demo.shop;
+
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+/** The shop's addresses. All data is dummy data. */
+@RestController
+@CrossOrigin(origins = &quot;http://127.0.0.1:8000&quot;)
+public class ShopController {
+
+    private final JdbcTemplate db;
+    private final ShopMetrics metrics;
+    private final ReviewQueue reviews;
+
+    ShopController(JdbcTemplate db, ShopMetrics metrics, ReviewQueue reviews) {
+        this.db = db;
+        this.metrics = metrics;
+        this.reviews = reviews;
+    }
+
+    @GetMapping(&quot;/orders/{id}&quot;)
+    Map&lt;String, Object&gt; order(@PathVariable int id) {
+        List&lt;Map&lt;String, Object&gt;&gt; rows = db.queryForList(&quot;select id, item, status from orders where id = ?&quot;, id);
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;No such order&quot;);
+        }
+        return rows.getFirst();
+    }
+
+    @GetMapping(&quot;/products&quot;)
+    List&lt;Map&lt;String, Object&gt;&gt; products(@RequestParam(defaultValue = &quot;&quot;) String q) {
+        return db.queryForList(&quot;select name, price, stock from product where name like ?&quot;, &quot;%&quot; + q + &quot;%&quot;);
+    }
+
+    @GetMapping(&quot;/wallet&quot;)
+    Map&lt;String, Object&gt; wallet() {
+        return Map.of(&quot;balance&quot;, 2400);
+    }
+
+    @PostMapping(&quot;/refunds&quot;)
+    Map&lt;String, Object&gt; refund(@RequestParam int orderId) {
+        db.update(&quot;update orders set status = 'REFUNDED' where id = ?&quot;, orderId);
+        metrics.refund();
+        return Map.of(&quot;orderId&quot;, orderId, &quot;status&quot;, &quot;REFUNDED&quot;);
+    }
+
+    /** item=webcam is out of stock. fail=true makes the pretend bank say no. */
+    @PostMapping(&quot;/checkout&quot;)
+    Map&lt;String, Object&gt; checkout(@RequestParam String item, @RequestParam(defaultValue = &quot;false&quot;) boolean fail) {
+        Integer stock = db.queryForObject(&quot;select stock from product where name = ?&quot;, Integer.class, item);
+        if (stock == null || stock == 0) {
+            metrics.checkout(&quot;out_of_stock&quot;);
+            throw new ResponseStatusException(HttpStatus.CONFLICT, &quot;Out of stock&quot;);
+        }
+        metrics.paymentTimer().record(() -&gt; pay(fail));
+        db.update(&quot;update product set stock = stock - 1 where name = ?&quot;, item);
+        db.update(&quot;insert into orders(item, status) values (?, 'PLACED')&quot;, item);
+        metrics.checkout(&quot;success&quot;);
+        return Map.of(&quot;item&quot;, item, &quot;status&quot;, &quot;PLACED&quot;);
+    }
+
+    private void pay(boolean fail) {
+        try {
+            Thread.sleep(ThreadLocalRandom.current().nextInt(80, 300));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        if (fail) {
+            metrics.checkout(&quot;payment_failed&quot;);
+            throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, &quot;Payment failed&quot;);
+        }
+    }
+
+    /** Puts a review on the queue. A worker checks it later. */
+    @PostMapping(&quot;/reviews&quot;)
+    Map&lt;String, Object&gt; review(@RequestParam String text) {
+        reviews.publish(text);
+        return Map.of(&quot;status&quot;, &quot;queued&quot;);
+    }
+}
+</code></pre>
+<pre><code class="language-bat">notepad order-service\src\main\java\demo\shop\ReviewQueue.java
+</code></pre>
+<p>New or changed lines:</p>
+<pre><code class="language-text">import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
+    private final ShopMetrics metrics;
+    ReviewQueue(ShopMetrics metrics, MeterRegistry registry,
+                RestClient.Builder http, @Value(&quot;${assistant.url:http://127.0.0.1:8000}&quot;) String assistantUrl) {
+        this.metrics = metrics;
+        Gauge.builder(&quot;shop.queue.size&quot;, queue, BlockingQueue::size).register(registry);
+            metrics.message(&quot;checked&quot;);
+            metrics.message(&quot;failed&quot;);
+</code></pre>
+<p>Replace the whole content of the file:</p>
+<p><strong>File:</strong> <code>order-service/src/main/java/demo/shop/ReviewQueue.java</code></p>
+<pre><code class="language-java">package demo.shop;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+
+/**
+ * A small queue in memory, in place of RabbitMQ or Kafka.
+ */
+@Component
+public class ReviewQueue {
+
+    record Message(String text, Map&lt;String, String&gt; headers) {}
+
+    private static final Logger log = LoggerFactory.getLogger(ReviewQueue.class);
+
+    private final BlockingQueue&lt;Message&gt; queue = new LinkedBlockingQueue&lt;&gt;();
+    private final ShopMetrics metrics;
+    private final RestClient assistant;
+
+    ReviewQueue(ShopMetrics metrics, MeterRegistry registry,
+                RestClient.Builder http, @Value(&quot;${assistant.url:http://127.0.0.1:8000}&quot;) String assistantUrl) {
+        this.metrics = metrics;
+        this.assistant = http.baseUrl(assistantUrl).build(); // this builder also passes the trace on
+        Gauge.builder(&quot;shop.queue.size&quot;, queue, BlockingQueue::size).register(registry);
+        Thread.ofPlatform().daemon().name(&quot;review-worker&quot;).start(this::work);
+    }
+
+    void publish(String text) {
+        Map&lt;String, String&gt; headers = new HashMap&lt;&gt;();
+        queue.add(new Message(text, headers));
+    }
+
+    private void work() {
+        while (true) {
+            try {
+                handle(queue.take());
+                Thread.sleep(700); // a slow worker, so you can see the queue grow
+            } catch (InterruptedException e) {
+                return;
+            }
+        }
+    }
+
+    private void handle(Message message) {
+        try {
+            assistant.post().uri(&quot;/ai/review-check&quot;).body(Map.of(&quot;text&quot;, message.text())).retrieve().toBodilessEntity();
+            metrics.message(&quot;checked&quot;);
+            log.info(&quot;Review checked&quot;);
+        } catch (RuntimeException e) {
+            metrics.message(&quot;failed&quot;);
+            log.warn(&quot;Review check failed: {}&quot;, e.getMessage());
+        }
+    }
+}
+</code></pre>
+<h3>Step 4. Add the target</h3>
+<pre><code class="language-bat">notepad config\prometheus.yml
+</code></pre>
+<p>New or changed lines:</p>
+<pre><code class="language-text">  - job_name: order-service  # Java
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: [&quot;127.0.0.1:8081&quot;]
+</code></pre>
+<p>Replace the whole content of the file:</p>
+<p><strong>File:</strong> <code>config/prometheus.yml</code></p>
+<pre><code class="language-yaml"># Prometheus keeps numbers over time. It visits each address below and reads the numbers.
+global:
+  scrape_interval: 5s        # how often to visit. 15s to 60s is usual in real projects
+
+scrape_configs:
+  - job_name: prometheus     # Prometheus reads its own numbers too
+    static_configs:
+      - targets: [&quot;127.0.0.1:9090&quot;]
+
+  - job_name: practice       # the tiny program from lesson 05
+    static_configs:
+      - targets: [&quot;127.0.0.1:8010&quot;]
+
+  - job_name: order-service  # Java
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: [&quot;127.0.0.1:8081&quot;]
+</code></pre>
+<h3>Step 5. Build, start and reload</h3>
+<p>In the order window:</p>
+<pre><code class="language-bat">mvnw.cmd -q -f order-service\pom.xml -DskipTests package
+java -jar order-service\target\order-service.jar
+</code></pre>
+<!-- check: http://127.0.0.1:8081/actuator/prometheus | jvm_memory_used_bytes -->
+
+<p>In a third project window:</p>
+<pre><code class="language-bat">curl -X POST http://127.0.0.1:9090/-/reload
+curl -s -X POST &quot;http://127.0.0.1:8081/checkout?item=keyboard&quot;
+curl -s http://127.0.0.1:8081/actuator/prometheus | findstr shop_checkouts
+</code></pre>
+<p><strong>Expected result:</strong> <code>shop_checkouts_total{application="order-service",result="success"} 1.0</code></p>
+<!-- check: output | shop_checkouts_total -->
+<!-- check: http://127.0.0.1:9090/api/v1/query?query=shop_checkouts_total | success -->
+
+<p>In <a href="http://127.0.0.1:9090/query">http://127.0.0.1:9090/query</a>, wait 10 seconds and run:</p>
+<table>
+<thead>
+<tr>
+<th>Query</th>
+<th>Shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>shop_checkouts_total</code></td>
+<td>Orders by result</td>
+</tr>
+<tr>
+<td><code>http_server_requests_seconds_count</code></td>
+<td>Requests by address and status</td>
+</tr>
+<tr>
+<td><code>jvm_memory_used_bytes</code></td>
+<td>Java memory</td>
+</tr>
+<tr>
+<td><code>hikaricp_connections_active</code></td>
+<td>Database connections in use</td>
+</tr>
+</tbody>
+</table>
+<h2>Verify</h2>
+<ul>
+<li>☐ Target <code>order-service</code> is <strong>UP</strong></li>
+<li>☐ Ordering the webcam adds <code>result="out_of_stock"</code></li>
+</ul>
+<h2>Adapt to your project</h2>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Change to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>management.metrics.tags.application</code></td>
+<td>Your service name</td>
+</tr>
+<tr>
+<td><code>ShopMetrics</code></td>
+<td>Counters and timers for your business events</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Next:</strong> <a href="../07-python-metrics/index.html">07. Add metrics to Python</a></p>
+</main></body></html>

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>00. Manual installation</title>
+<link rel="stylesheet" href="../../assets/style.css"><script src="../../assets/app.js" defer></script><script src="../../assets/play.js" defer></script></head>
+<body><nav><b>AI Observability</b><a href="../../00-README-setup-and-roadmap.html" class="">Start here</a><a href="index.html" class="here">00. Manual installation</a><a href="../01-the-demo-app/index.html" class="">01. Run the demo application</a><a href="../../part1-build-the-app/02-order-service/index.html" class="">02. Build the order service</a><a href="../../part1-build-the-app/03-ai-assistant/index.html" class="">03. Build the AI assistant</a><a href="../../part1-build-the-app/04-queue-and-worker/index.html" class="">04. Add a queue and a worker</a><a href="../../part2-metrics/05-prometheus/index.html" class="">05. Collect metrics with Prometheus</a><a href="../../part2-metrics/06-java-metrics/index.html" class="">06. Add metrics to Java</a><a href="../../part2-metrics/07-python-metrics/index.html" class="">07. Add metrics to Python</a><a href="../../part2-metrics/08-promql/index.html" class="">08. Query metrics with PromQL</a><a href="../../part3-traces/09-tempo-and-grafana/index.html" class="">09. Set up Tempo and Grafana</a><a href="../../part3-traces/10-java-traces/index.html" class="">10. Add traces to Java</a><a href="../../part3-traces/11-python-traces/index.html" class="">11. Add traces to Python</a><a href="../../part3-traces/12-traces-across-the-queue/index.html" class="">12. Trace across the queue</a><a href="../../part3-traces/13-traceql/index.html" class="">13. Search traces with TraceQL</a><a href="../../part4-operate/14-dashboards/index.html" class="">14. Build dashboards</a><a href="../../part4-operate/15-alerts/index.html" class="">15. Create alerts</a><a href="../../part4-operate/16-find-faults/index.html" class="">16. Find faults</a><a href="../../part4-operate/17-privacy-and-production/index.html" class="">17. Privacy and production settings</a><a href="../../part4-operate/18-your-project/index.html" class="">18. Apply to your project</a><a href="../../appendix/a-scripts/index.html" class="">A. Scripts</a></nav><main>
+<h1>00. Manual installation</h1>
+<p><strong>Objective:</strong> install the tools for lessons 02 to 18 by typing the commands yourself.</p>
+<h2>Prerequisites</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Terminal</td>
+<td>Windows Command Prompt (<code>cmd</code>)</td>
+</tr>
+<tr>
+<td>Disk space</td>
+<td>3 GB free</td>
+</tr>
+<tr>
+<td>Internet</td>
+<td>Needed for all steps</td>
+</tr>
+<tr>
+<td>Course folder</td>
+<td>Copied to your laptop, such as <code>C:\obs</code></td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Folder</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>C:\obs-tools</code></td>
+<td>The tools. Nothing is installed in Windows</td>
+</tr>
+<tr>
+<td><code>C:\obs-handson</code></td>
+<td>Your project</td>
+</tr>
+</tbody>
+</table>
+<p>To use other folders, change these two paths everywhere they appear.</p>
+<p>If you ran <code>setup.bat</code> in lesson 01, the tools already exist: do step 1 with <code>TOOLS=C:\obs\Code\demo\tools</code>, then go to step 7.</p>
+<h2>Steps</h2>
+<h3>Step 1. Create the project window script</h3>
+<p>Every new Command Prompt for the project needs the same settings. Keep them in one file.</p>
+<pre><code class="language-bat">mkdir C:\obs-handson
+notepad C:\obs-handson\env.bat
+</code></pre>
+<p>Paste, change the two paths if needed, and save.</p>
+<p><strong>File:</strong> <code>env.bat</code></p>
+<pre><code class="language-bat">@echo off
+set &quot;TOOLS=C:\obs-tools&quot;
+set &quot;COURSE=C:\obs\Code&quot;
+set &quot;JAVA_HOME=%TOOLS%\jdk&quot;
+set &quot;PATH=%JAVA_HOME%\bin;%PATH%&quot;
+set &quot;UV_PYTHON_INSTALL_DIR=%TOOLS%\python&quot;
+cd /d C:\obs-handson
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Line</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TOOLS</code></td>
+<td>Folder of the tools</td>
+</tr>
+<tr>
+<td><code>COURSE</code></td>
+<td>The <code>Code</code> folder of the course</td>
+</tr>
+<tr>
+<td><code>JAVA_HOME</code>, <code>PATH</code></td>
+<td>Use this Java in this window only</td>
+</tr>
+<tr>
+<td><code>UV_PYTHON_INSTALL_DIR</code></td>
+<td>Keep Python inside the tools folder</td>
+</tr>
+<tr>
+<td><code>cd /d</code></td>
+<td>Go to your project</td>
+</tr>
+</tbody>
+</table>
+<p>Run it:</p>
+<pre><code class="language-bat">C:\obs-handson\env.bat
+</code></pre>
+<p><strong>Expected result:</strong> the prompt shows <code>C:\obs-handson&gt;</code>.</p>
+<p>A <strong>project window</strong> is a new Command Prompt in which you ran <code>C:\obs-handson\env.bat</code>.</p>
+<h3>Step 2. Download Java</h3>
+<pre><code class="language-bat">mkdir %TOOLS%\downloads %TOOLS%\jdk
+cd /d %TOOLS%\downloads
+curl -fL -o jdk.zip https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip
+certutil -hashfile jdk.zip SHA256
+tar -xf jdk.zip -C %TOOLS%\jdk --strip-components=1
+java -version
+</code></pre>
+<p><strong>Expected result:</strong> the checksum is <code>bbebea1469996b276683c9299c227b294f85c847039c82633218186a4ad4fbf2</code>, and <code>java -version</code> shows <code>21.0.13</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>curl -fL -o</code></td>
+<td>Download to a file</td>
+</tr>
+<tr>
+<td><code>certutil -hashfile</code></td>
+<td>Show the checksum, to confirm the file is complete and unchanged</td>
+</tr>
+<tr>
+<td><code>tar -xf ... --strip-components=1</code></td>
+<td>Unzip without the top folder</td>
+</tr>
+</tbody>
+</table>
+<p><strong>If it fails:</strong> a different checksum means a damaged download. Download again.</p>
+<!-- check: output | 21.0.13 -->
+
+<h3>Step 3. Download Prometheus</h3>
+<pre><code class="language-bat">mkdir %TOOLS%\prometheus
+curl -fL -o prometheus.zip https://github.com/prometheus/prometheus/releases/download/v3.17.0/prometheus-3.17.0.windows-amd64.zip
+certutil -hashfile prometheus.zip SHA256
+tar -xf prometheus.zip -C %TOOLS%\prometheus --strip-components=1
+%TOOLS%\prometheus\prometheus.exe --version
+</code></pre>
+<p><strong>Expected result:</strong> checksum <code>855e5b8faef5b332da9ee49dd18cb14eaa8e215cdccf0a7e54c3f24cec39f3d9</code>, and <code>version 3.17.0</code>.</p>
+<!-- check: output | 3.17.0 -->
+
+<h3>Step 4. Download Grafana</h3>
+<pre><code class="language-bat">mkdir %TOOLS%\grafana
+curl -fL -o grafana.tar.gz https://dl.grafana.com/grafana/release/13.4.1/grafana_13.4.1_50820429376_windows_amd64.tar.gz
+certutil -hashfile grafana.tar.gz SHA256
+tar -xf grafana.tar.gz -C %TOOLS%\grafana --strip-components=1
+%TOOLS%\grafana\bin\grafana.exe --version
+</code></pre>
+<p><strong>Expected result:</strong> checksum <code>01e7d5df278d1da4d50d26c22dc32d384723cdde177685500e3e2d8fe56a5dbc</code>, and <code>13.4.1</code>. Unzipping takes a few minutes.</p>
+<!-- check: output | 13.4.1 -->
+
+<h3>Step 5. Download Tempo</h3>
+<pre><code class="language-bat">mkdir %TOOLS%\tempo
+curl -fL -o tempo.tar.gz https://github.com/grafana/tempo/releases/download/v3.1.2/tempo_3.1.2_windows_amd64.tar.gz
+certutil -hashfile tempo.tar.gz SHA256
+tar -xf tempo.tar.gz -C %TOOLS%\tempo
+%TOOLS%\tempo\tempo.exe --version
+</code></pre>
+<p><strong>Expected result:</strong> checksum <code>97002d9482c2ba71a69ac66c90726a19045fd6e9caa15241dfb3a59970448575</code>, and <code>3.1.2</code>.</p>
+<!-- check: output | 3.1.2 -->
+
+<h3>Step 6. Download Python</h3>
+<p><code>uv</code> is a tool that downloads Python and Python libraries.</p>
+<pre><code class="language-bat">mkdir %TOOLS%\uv
+curl -fL -o uv.zip https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-pc-windows-msvc.zip
+certutil -hashfile uv.zip SHA256
+tar -xf uv.zip -C %TOOLS%\uv
+%TOOLS%\uv\uv.exe python install 3.13.18
+</code></pre>
+<p><strong>Expected result:</strong> checksum <code>4599e5fcab7f4eb1c1524c2ead0a95f825971b5d32015cdc22477193b4b7e27f</code>, and <code>Installed Python 3.13.18</code>.</p>
+<h3>Step 7. Return to the project</h3>
+<pre><code class="language-bat">C:\obs-handson\env.bat
+</code></pre>
+<h2>Verify</h2>
+<pre><code class="language-bat">java -version
+%TOOLS%\prometheus\prometheus.exe --version
+%TOOLS%\grafana\bin\grafana.exe --version
+%TOOLS%\tempo\tempo.exe --version
+</code></pre>
+<ul>
+<li>☐ Each command prints a version</li>
+<li>☐ <code>env.bat</code> opens <code>C:\obs-handson</code></li>
+</ul>
+<h2>Adapt to your project</h2>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Change to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Versions</td>
+<td>The versions your team uses. Take the checksum from the download page</td>
+</tr>
+<tr>
+<td><code>JAVA_HOME</code></td>
+<td>Your installed Java, if version 21 or later</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Next:</strong> <a href="../01-the-demo-app/index.html">01. Run the demo application</a></p>
+</main></body></html>

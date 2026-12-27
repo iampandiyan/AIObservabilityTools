@@ -1,0 +1,9 @@
+# Loads every dashboard file from config/grafana/dashboards.
+apiVersion: 1
+providers:
+  - name: sample
+    folder: Sample shop
+    type: file
+    allowUiUpdates: true
+    options:
+      path: config/grafana/dashboards

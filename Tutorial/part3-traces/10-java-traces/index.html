@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>10. Add traces to Java</title>
+<link rel="stylesheet" href="../../assets/style.css"><script src="../../assets/app.js" defer></script><script src="../../assets/play.js" defer></script></head>
+<body><nav><b>AI Observability</b><a href="../../00-README-setup-and-roadmap.html" class="">Start here</a><a href="../../part0-start/00-manual-installation/index.html" class="">00. Manual installation</a><a href="../../part0-start/01-the-demo-app/index.html" class="">01. Run the demo application</a><a href="../../part1-build-the-app/02-order-service/index.html" class="">02. Build the order service</a><a href="../../part1-build-the-app/03-ai-assistant/index.html" class="">03. Build the AI assistant</a><a href="../../part1-build-the-app/04-queue-and-worker/index.html" class="">04. Add a queue and a worker</a><a href="../../part2-metrics/05-prometheus/index.html" class="">05. Collect metrics with Prometheus</a><a href="../../part2-metrics/06-java-metrics/index.html" class="">06. Add metrics to Java</a><a href="../../part2-metrics/07-python-metrics/index.html" class="">07. Add metrics to Python</a><a href="../../part2-metrics/08-promql/index.html" class="">08. Query metrics with PromQL</a><a href="../09-tempo-and-grafana/index.html" class="">09. Set up Tempo and Grafana</a><a href="index.html" class="here">10. Add traces to Java</a><a href="../11-python-traces/index.html" class="">11. Add traces to Python</a><a href="../12-traces-across-the-queue/index.html" class="">12. Trace across the queue</a><a href="../13-traceql/index.html" class="">13. Search traces with TraceQL</a><a href="../../part4-operate/14-dashboards/index.html" class="">14. Build dashboards</a><a href="../../part4-operate/15-alerts/index.html" class="">15. Create alerts</a><a href="../../part4-operate/16-find-faults/index.html" class="">16. Find faults</a><a href="../../part4-operate/17-privacy-and-production/index.html" class="">17. Privacy and production settings</a><a href="../../part4-operate/18-your-project/index.html" class="">18. Apply to your project</a><a href="../../appendix/a-scripts/index.html" class="">A. Scripts</a></nav><main>
+<h1>10. Add traces to Java</h1>
+<p><strong>Objective:</strong> each request to the order service appears in Tempo, with a separate step for payment.</p>
+<h2>Prerequisites</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lesson 09</td>
+<td>Tempo and Grafana running</td>
+</tr>
+</tbody>
+</table>
+<h2>Files</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>File</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>pom.xml</code>, <code>application.properties</code></td>
+<td>Change</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>TracingFilter.java</code></td>
+<td>Create</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>ShopController.java</code></td>
+<td>Change</td>
+</tr>
+</tbody>
+</table>
+<h2>Steps</h2>
+<h3>Step 1. Add the library and settings</h3>
+<p>Press <strong>Ctrl+C</strong> in the order window.</p>
+<!-- stop: order -->
+
+<pre><code class="language-bat">notepad order-service\pom.xml
+</code></pre>
+<p>New or changed lines:</p>
+<pre><code class="language-text">    &lt;!-- Traces: create spans and send them with OpenTelemetry --&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-opentelemetry&lt;/artifactId&gt;&lt;/dependency&gt;
+</code></pre>
+<p>Replace the whole content of the file:</p>
+<p><strong>File:</strong> <code>order-service/pom.xml</code></p>
+<pre><code class="language-xml">&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;project xmlns=&quot;http://maven.apache.org/POM/4.0.0&quot;&gt;
+  &lt;modelVersion&gt;4.0.0&lt;/modelVersion&gt;
+  &lt;parent&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-parent&lt;/artifactId&gt;
+    &lt;version&gt;4.1.2&lt;/version&gt;
+  &lt;/parent&gt;
+  &lt;groupId&gt;demo&lt;/groupId&gt;
+  &lt;artifactId&gt;order-service&lt;/artifactId&gt;
+  &lt;version&gt;1.0.0&lt;/version&gt;
+  &lt;properties&gt;&lt;java.version&gt;21&lt;/java.version&gt;&lt;/properties&gt;
+  &lt;dependencies&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-webmvc&lt;/artifactId&gt;&lt;/dependency&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-restclient&lt;/artifactId&gt;&lt;/dependency&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-jdbc&lt;/artifactId&gt;&lt;/dependency&gt;
+    &lt;dependency&gt;&lt;groupId&gt;com.h2database&lt;/groupId&gt;&lt;artifactId&gt;h2&lt;/artifactId&gt;&lt;scope&gt;runtime&lt;/scope&gt;&lt;/dependency&gt;
+
+    &lt;!-- Metrics: the /actuator/prometheus page --&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-actuator&lt;/artifactId&gt;&lt;/dependency&gt;
+    &lt;dependency&gt;&lt;groupId&gt;io.micrometer&lt;/groupId&gt;&lt;artifactId&gt;micrometer-registry-prometheus&lt;/artifactId&gt;&lt;/dependency&gt;
+
+    &lt;!-- Traces: create spans and send them with OpenTelemetry --&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-opentelemetry&lt;/artifactId&gt;&lt;/dependency&gt;
+  &lt;/dependencies&gt;
+  &lt;build&gt;
+    &lt;finalName&gt;order-service&lt;/finalName&gt;
+    &lt;plugins&gt;
+      &lt;plugin&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;&lt;/plugin&gt;
+    &lt;/plugins&gt;
+  &lt;/build&gt;
+&lt;/project&gt;
+</code></pre>
+<p>This one library adds spans for web requests and sends them to Tempo.</p>
+<pre><code class="language-bat">notepad order-service\src\main\resources\application.properties
+</code></pre>
+<p>New or changed lines:</p>
+<pre><code class="language-text"># Traces: send to Tempo. 1.0 means keep every trace (fine on a laptop)
+management.tracing.sampling.probability=1.0
+management.opentelemetry.tracing.export.otlp.endpoint=http://127.0.0.1:4318/v1/traces
+# Tempo takes traces only, so do not push metrics there
+management.otlp.metrics.export.enabled=false
+</code></pre>
+<p>Replace the whole content of the file:</p>
+<p><strong>File:</strong> <code>order-service/src/main/resources/application.properties</code></p>
+<pre><code class="language-properties">spring.application.name=order-service
+server.port=8081
+server.address=127.0.0.1
+
+# Database inside the program. It starts empty each time.
+spring.datasource.url=jdbc:h2:mem:shop
+
+# Metrics: open the Prometheus page
+management.endpoints.web.exposure.include=health,prometheus
+management.metrics.tags.application=order-service
+# Also count request times in buckets, so Prometheus can work out &quot;p95&quot;
+management.metrics.distribution.percentiles-histogram.http.server.requests=true
+
+# Traces: send to Tempo. 1.0 means keep every trace (fine on a laptop)
+management.tracing.sampling.probability=1.0
+management.opentelemetry.tracing.export.otlp.endpoint=http://127.0.0.1:4318/v1/traces
+# Tempo takes traces only, so do not push metrics there
+management.otlp.metrics.export.enabled=false
+</code></pre>
+<h3>Step 2. Remove noise</h3>
+<pre><code class="language-bat">notepad order-service\src\main\java\demo\shop\TracingFilter.java
+</code></pre>
+<p><strong>File:</strong> <code>order-service/src/main/java/demo/shop/TracingFilter.java</code></p>
+<pre><code class="language-java">package demo.shop;
+
+import io.micrometer.observation.ObservationPredicate;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.server.observation.ServerRequestObservationContext;
+
+/** Leaves out the noise: Prometheus and health checks would fill Tempo with useless traces. */
+@Configuration
+class TracingFilter {
+
+    @Bean
+    ObservationPredicate noActuatorTraces() {
+        return (name, context) -&gt; !(context instanceof ServerRequestObservationContext web
+                &amp;&amp; web.getCarrier().getRequestURI().startsWith(&quot;/actuator&quot;));
+    }
+}
+</code></pre>
+<p>Without this file, every Prometheus scrape creates a trace.</p>
+<h3>Step 3. Add your own span</h3>
+<pre><code class="language-bat">notepad order-service\src\main\java\demo\shop\ShopController.java
+</code></pre>
+<p>New or changed lines:</p>
+<pre><code class="language-text">import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
+    private final ObservationRegistry observations;
+    ShopController(JdbcTemplate db, ShopMetrics metrics, ReviewQueue reviews, ObservationRegistry observations) {
+        this.observations = observations;
+        // Our own span: &quot;payment&quot; shows up as one bar in the trace
+        Observation.createNotStarted(&quot;payment&quot;, observations)
+                .lowCardinalityKeyValue(&quot;method&quot;, &quot;pretend-bank&quot;)
+                .observe(() -&gt; metrics.paymentTimer().record(() -&gt; pay(fail)));
+</code></pre>
+<p>Replace the whole content of the file:</p>
+<p><strong>File:</strong> <code>order-service/src/main/java/demo/shop/ShopController.java</code></p>
+<pre><code class="language-java">package demo.shop;
+
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
+
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+/** The shop's addresses. All data is dummy data. */
+@RestController
+@CrossOrigin(origins = &quot;http://127.0.0.1:8000&quot;)
+public class ShopController {
+
+    private final JdbcTemplate db;
+    private final ShopMetrics metrics;
+    private final ReviewQueue reviews;
+    private final ObservationRegistry observations;
+
+    ShopController(JdbcTemplate db, ShopMetrics metrics, ReviewQueue reviews, ObservationRegistry observations) {
+        this.db = db;
+        this.metrics = metrics;
+        this.reviews = reviews;
+        this.observations = observations;
+    }
+
+    @GetMapping(&quot;/orders/{id}&quot;)
+    Map&lt;String, Object&gt; order(@PathVariable int id) {
+        List&lt;Map&lt;String, Object&gt;&gt; rows = db.queryForList(&quot;select id, item, status from orders where id = ?&quot;, id);
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;No such order&quot;);
+        }
+        return rows.getFirst();
+    }
+
+    @GetMapping(&quot;/products&quot;)
+    List&lt;Map&lt;String, Object&gt;&gt; products(@RequestParam(defaultValue = &quot;&quot;) String q) {
+        return db.queryForList(&quot;select name, price, stock from product where name like ?&quot;, &quot;%&quot; + q + &quot;%&quot;);
+    }
+
+    @GetMapping(&quot;/wallet&quot;)
+    Map&lt;String, Object&gt; wallet() {
+        return Map.of(&quot;balance&quot;, 2400);
+    }
+
+    @PostMapping(&quot;/refunds&quot;)
+    Map&lt;String, Object&gt; refund(@RequestParam int orderId) {
+        db.update(&quot;update orders set status = 'REFUNDED' where id = ?&quot;, orderId);
+        metrics.refund();
+        return Map.of(&quot;orderId&quot;, orderId, &quot;status&quot;, &quot;REFUNDED&quot;);
+    }
+
+    /** item=webcam is out of stock. fail=true makes the pretend bank say no. */
+    @PostMapping(&quot;/checkout&quot;)
+    Map&lt;String, Object&gt; checkout(@RequestParam String item, @RequestParam(defaultValue = &quot;false&quot;) boolean fail) {
+        Integer stock = db.queryForObject(&quot;select stock from product where name = ?&quot;, Integer.class, item);
+        if (stock == null || stock == 0) {
+            metrics.checkout(&quot;out_of_stock&quot;);
+            throw new ResponseStatusException(HttpStatus.CONFLICT, &quot;Out of stock&quot;);
+        }
+        // Our own span: &quot;payment&quot; shows up as one bar in the trace
+        Observation.createNotStarted(&quot;payment&quot;, observations)
+                .lowCardinalityKeyValue(&quot;method&quot;, &quot;pretend-bank&quot;)
+                .observe(() -&gt; metrics.paymentTimer().record(() -&gt; pay(fail)));
+        db.update(&quot;update product set stock = stock - 1 where name = ?&quot;, item);
+        db.update(&quot;insert into orders(item, status) values (?, 'PLACED')&quot;, item);
+        metrics.checkout(&quot;success&quot;);
+        return Map.of(&quot;item&quot;, item, &quot;status&quot;, &quot;PLACED&quot;);
+    }
+
+    private void pay(boolean fail) {
+        try {
+            Thread.sleep(ThreadLocalRandom.current().nextInt(80, 300));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        if (fail) {
+            metrics.checkout(&quot;payment_failed&quot;);
+            throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, &quot;Payment failed&quot;);
+        }
+    }
+
+    /** Puts a review on the queue. A worker checks it later. */
+    @PostMapping(&quot;/reviews&quot;)
+    Map&lt;String, Object&gt; review(@RequestParam String text) {
+        reviews.publish(text);
+        return Map.of(&quot;status&quot;, &quot;queued&quot;);
+    }
+}
+</code></pre>
+<h3>Step 4. Build, start and order</h3>
+<p>In the order window:</p>
+<pre><code class="language-bat">mvnw.cmd -q -f order-service\pom.xml -DskipTests package
+java -jar order-service\target\order-service.jar
+</code></pre>
+<!-- check: http://127.0.0.1:8081/wallet | 2400 -->
+
+<p>In a third project window:</p>
+<pre><code class="language-bat">curl -s -X POST &quot;http://127.0.0.1:8081/checkout?item=keyboard&quot;
+</code></pre>
+<h3>Step 5. View the trace</h3>
+<p>In Grafana, <strong>Explore &gt; Tempo &gt; TraceQL</strong>:</p>
+<pre><code class="language-text">{ resource.service.name = &quot;order-service&quot; }
+</code></pre>
+<p>Click the trace ID.</p>
+<p><strong>Expected result:</strong> a <code>http post /checkout</code> span with a <code>payment</code> span inside it.</p>
+<!-- check: http://127.0.0.1:3200/api/search?q=%7Bname%3D%22payment%22%7D | order-service -->
+
+<h2>Verify</h2>
+<ul>
+<li>☐ The <code>payment</code> span takes most of the time</li>
+<li>☐ No traces for <code>/actuator/prometheus</code></li>
+</ul>
+<h2>Adapt to your project</h2>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Change to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>payment</code> span</td>
+<td>A slow or important step in your code</td>
+</tr>
+<tr>
+<td><code>sampling.probability</code></td>
+<td>Lower than 1.0 when traffic is high</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Next:</strong> <a href="../11-python-traces/index.html">11. Add traces to Python</a></p>
+</main></body></html>

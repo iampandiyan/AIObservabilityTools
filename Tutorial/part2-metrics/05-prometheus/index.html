@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>05. Collect metrics with Prometheus</title>
+<link rel="stylesheet" href="../../assets/style.css"><script src="../../assets/app.js" defer></script><script src="../../assets/play.js" defer></script></head>
+<body><nav><b>AI Observability</b><a href="../../00-README-setup-and-roadmap.html" class="">Start here</a><a href="../../part0-start/00-manual-installation/index.html" class="">00. Manual installation</a><a href="../../part0-start/01-the-demo-app/index.html" class="">01. Run the demo application</a><a href="../../part1-build-the-app/02-order-service/index.html" class="">02. Build the order service</a><a href="../../part1-build-the-app/03-ai-assistant/index.html" class="">03. Build the AI assistant</a><a href="../../part1-build-the-app/04-queue-and-worker/index.html" class="">04. Add a queue and a worker</a><a href="index.html" class="here">05. Collect metrics with Prometheus</a><a href="../06-java-metrics/index.html" class="">06. Add metrics to Java</a><a href="../07-python-metrics/index.html" class="">07. Add metrics to Python</a><a href="../08-promql/index.html" class="">08. Query metrics with PromQL</a><a href="../../part3-traces/09-tempo-and-grafana/index.html" class="">09. Set up Tempo and Grafana</a><a href="../../part3-traces/10-java-traces/index.html" class="">10. Add traces to Java</a><a href="../../part3-traces/11-python-traces/index.html" class="">11. Add traces to Python</a><a href="../../part3-traces/12-traces-across-the-queue/index.html" class="">12. Trace across the queue</a><a href="../../part3-traces/13-traceql/index.html" class="">13. Search traces with TraceQL</a><a href="../../part4-operate/14-dashboards/index.html" class="">14. Build dashboards</a><a href="../../part4-operate/15-alerts/index.html" class="">15. Create alerts</a><a href="../../part4-operate/16-find-faults/index.html" class="">16. Find faults</a><a href="../../part4-operate/17-privacy-and-production/index.html" class="">17. Privacy and production settings</a><a href="../../part4-operate/18-your-project/index.html" class="">18. Apply to your project</a><a href="../../appendix/a-scripts/index.html" class="">A. Scripts</a></nav><main>
+<h1>05. Collect metrics with Prometheus</h1>
+<p><strong>Objective:</strong> publish numbers from a small program, collect them with Prometheus and view them.</p>
+<p><img alt="Prometheus targets" src="images/03-targets.png" /></p>
+<h2>Prerequisites</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lesson 00</td>
+<td>Tools installed</td>
+</tr>
+<tr>
+<td>Ports</td>
+<td>8010 and 9090 not in use</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Counter</td>
+<td>A number that only goes up, such as questions asked</td>
+</tr>
+<tr>
+<td>Gauge</td>
+<td>A number that goes up and down, such as customers waiting</td>
+</tr>
+<tr>
+<td>Scrape</td>
+<td>Prometheus reading a program's metrics page</td>
+</tr>
+<tr>
+<td>Target</td>
+<td>A program that Prometheus scrapes</td>
+</tr>
+</tbody>
+</table>
+<h2>Files</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>File</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>practice\meter.py</code></td>
+<td>Create</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>config\prometheus.yml</code></td>
+<td>Create</td>
+</tr>
+</tbody>
+</table>
+<h2>Steps</h2>
+<h3>Step 1. Create a program that publishes metrics</h3>
+<pre><code class="language-bat">mkdir practice config data
+notepad practice\meter.py
+</code></pre>
+<p><strong>File:</strong> <code>practice/meter.py</code></p>
+<pre><code class="language-python">&quot;&quot;&quot;A tiny program that gives out numbers, so Prometheus has something to read.
+
+Open http://127.0.0.1:8010/metrics to see the numbers.
+Open http://127.0.0.1:8010/ask to add one question yourself.
+&quot;&quot;&quot;
+import random
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+questions = {&quot;order&quot;: 0, &quot;policy&quot;: 0}   # a counter for each topic: it only goes up
+waiting = 0                             # a gauge: it goes up and down
+lock = threading.Lock()
+
+
+def ask(topic):
+    with lock:
+        questions[topic] += 1
+
+
+def pretend_customers():
+    global waiting
+    while True:
+        ask(random.choice([&quot;order&quot;, &quot;order&quot;, &quot;policy&quot;]))
+        waiting = random.randint(0, 5)
+        time.sleep(1)
+
+
+def metrics_text():
+    lines = [&quot;# HELP practice_questions_total Questions asked since the program started.&quot;,
+             &quot;# TYPE practice_questions_total counter&quot;]
+    for topic, count in questions.items():
+        lines.append(f'practice_questions_total{{topic=&quot;{topic}&quot;}} {count}')
+    lines += [&quot;# HELP practice_waiting_customers Customers waiting now.&quot;,
+              &quot;# TYPE practice_waiting_customers gauge&quot;,
+              f&quot;practice_waiting_customers {waiting}&quot;]
+    return &quot;\n&quot;.join(lines) + &quot;\n&quot;
+
+
+class Page(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == &quot;/metrics&quot;:
+            body = metrics_text()
+        elif self.path == &quot;/ask&quot;:
+            ask(&quot;order&quot;)
+            body = &quot;One more question counted.\n&quot;
+        else:
+            body = &quot;Try /metrics or /ask\n&quot;
+        data = body.encode()
+        self.send_response(200)
+        self.send_header(&quot;Content-Type&quot;, &quot;text/plain; version=0.0.4; charset=utf-8&quot;)
+        self.send_header(&quot;Content-Length&quot;, str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, *args):  # keep the window quiet
+        pass
+
+
+if __name__ == &quot;__main__&quot;:
+    threading.Thread(target=pretend_customers, daemon=True).start()
+    ThreadingHTTPServer((&quot;127.0.0.1&quot;, 8010), Page).serve_forever()
+</code></pre>
+<h3>Step 2. Start it</h3>
+<p>In a new project window (the <strong>meter window</strong>). Lesson 03 created <code>.venv</code>.</p>
+<pre><code class="language-bat">.venv\Scripts\python.exe practice\meter.py
+</code></pre>
+<p><strong>Expected result:</strong> <a href="http://127.0.0.1:8010/metrics">http://127.0.0.1:8010/metrics</a> shows:</p>
+<pre><code class="language-text"># TYPE practice_questions_total counter
+practice_questions_total{topic=&quot;order&quot;} 12
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>practice_questions_total</code></td>
+<td>Metric name</td>
+</tr>
+<tr>
+<td><code>topic="order"</code></td>
+<td>Label: splits one metric into groups</td>
+</tr>
+<tr>
+<td><code>12</code></td>
+<td>Current value</td>
+</tr>
+</tbody>
+</table>
+<!-- check: http://127.0.0.1:8010/metrics | practice_questions_total -->
+
+<h3>Step 3. Configure Prometheus</h3>
+<pre><code class="language-bat">notepad config\prometheus.yml
+</code></pre>
+<p><strong>File:</strong> <code>config/prometheus.yml</code></p>
+<pre><code class="language-yaml"># Prometheus keeps numbers over time. It visits each address below and reads the numbers.
+global:
+  scrape_interval: 5s        # how often to visit. 15s to 60s is usual in real projects
+
+scrape_configs:
+  - job_name: prometheus     # Prometheus reads its own numbers too
+    static_configs:
+      - targets: [&quot;127.0.0.1:9090&quot;]
+
+  - job_name: practice       # the tiny program from lesson 05
+    static_configs:
+      - targets: [&quot;127.0.0.1:8010&quot;]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scrape_interval</code></td>
+<td>How often to read</td>
+</tr>
+<tr>
+<td><code>job_name</code></td>
+<td>Name of the program in Prometheus</td>
+</tr>
+<tr>
+<td><code>targets</code></td>
+<td>Host and port. Prometheus reads <code>/metrics</code> there</td>
+</tr>
+</tbody>
+</table>
+<p>YAML uses spaces for structure. Do not use tabs.</p>
+<h3>Step 4. Start Prometheus</h3>
+<p>In a new project window (the <strong>Prometheus window</strong>):</p>
+<pre><code class="language-bat">%TOOLS%\prometheus\prometheus.exe --config.file=config/prometheus.yml --storage.tsdb.path=data/prometheus --storage.tsdb.retention.time=7d --web.listen-address=127.0.0.1:9090 --web.enable-lifecycle
+</code></pre>
+<p><strong>Expected result:</strong> <code>Server is ready to receive web requests.</code> <a href="http://127.0.0.1:9090/targets">http://127.0.0.1:9090/targets</a> shows <code>practice</code> and <code>prometheus</code> as <strong>UP</strong>.
+<strong>If it fails:</strong> <code>error loading config file</code>: check the indentation in <code>prometheus.yml</code>.</p>
+<!-- check: http://127.0.0.1:9090/api/v1/query?query=up%7Bjob%3D%22practice%22%7D | "1" -->
+
+<h3>Step 5. Query the metric</h3>
+<p>Open <a href="http://127.0.0.1:9090/query">http://127.0.0.1:9090/query</a>. Enter each query and click <strong>Execute</strong>. Then open the <strong>Graph</strong> tab.</p>
+<pre><code class="language-text">practice_questions_total
+</code></pre>
+<pre><code class="language-text">practice_waiting_customers
+</code></pre>
+<pre><code class="language-text">rate(practice_questions_total[1m])
+</code></pre>
+<p><strong>Expected result:</strong> the first line climbs, the second goes up and down, the third shows questions per second.</p>
+<p><img alt="A counter as a graph" src="images/03-graph.png" /></p>
+<h2>Verify</h2>
+<ul>
+<li>☐ Target <code>practice</code> is <strong>UP</strong></li>
+<li>☐ Stop the meter: the target becomes <strong>DOWN</strong>. Start it again: <strong>UP</strong></li>
+</ul>
+<h2>Adapt to your project</h2>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Change to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>job_name</code></td>
+<td>Your program's name</td>
+</tr>
+<tr>
+<td><code>targets</code></td>
+<td>Your program's host and port</td>
+</tr>
+<tr>
+<td><code>scrape_interval</code></td>
+<td>15s to 60s is usual</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Next:</strong> <a href="../06-java-metrics/index.html">06. Add metrics to Java</a></p>
+</main></body></html>

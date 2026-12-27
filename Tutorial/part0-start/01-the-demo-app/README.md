@@ -213,7 +213,7 @@ management.endpoints.web.exposure.include=health,prometheus
 
 Python:
 
-From `sample/assistant/app.py`, line 133:
+From `sample/assistant/app.py`, line 139:
 ```python
 @app.get("/metrics")
 def metrics_page():
@@ -244,7 +244,7 @@ management.opentelemetry.tracing.export.otlp.endpoint=http://127.0.0.1:4318/v1/t
 management.otlp.metrics.export.enabled=false
 ```
 
-From `sample/assistant/telemetry.py`, line 28:
+From `sample/assistant/telemetry.py`, line 18:
 ```python
         resource=Resource.create({"service.name": "assistant"}),          # the name you see in Grafana
         sampler=ParentBased(TraceIdRatioBased(float(os.getenv("TRACING_SAMPLING", "1.0")))),

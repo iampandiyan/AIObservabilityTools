@@ -6,9 +6,14 @@ Run from the Tutorial folder:
 In a source file:
   {{file:lesson-02:order-service/pom.xml}}   the whole file from Code/reference/lesson-02 ("demo" = Code/demo)
   {{lines:demo:path|start text|end text}}    only those lines
+  {{change:06:path}}                         new lines in lesson 06, then the whole file
+  {{next}}                                   link to the next lesson
+  <!-- check: ... --> / <!-- stop: ... -->   used by tools/follow.py, hidden in the web page
   ![text](images/name.png)                   a screenshot from assets/shots, or a diagram from diagrams.py
 """
+import difflib
 import html
+import os
 import re
 import shutil
 from pathlib import Path
@@ -23,18 +28,34 @@ CODE = TUTORIAL.parent / "Code"
 SRC = TUTORIAL / "tools" / "src"
 
 # source name -> (folder, menu title)
-LESSONS = {
-    "00-roadmap": (".", "Start here"),
-    "01-demo-app": ("part0-start/01-the-demo-app", "01. Run the demo application"),
-    "02-order-service": ("part1-build-the-app/02-order-service", "02. Build the order service"),
-    "A-scripts": ("appendix/a-scripts", "A. Scripts"),
-}
+LESSONS = {"00-roadmap": (".", "Start here")}
+for part, name, title in (
+    ("part0-start", "00-manual-installation", "00. Manual installation"),
+    ("part0-start", "01-demo-app", "01. Run the demo application"),
+    ("part1-build-the-app", "02-order-service", "02. Build the order service"),
+    ("part1-build-the-app", "03-ai-assistant", "03. Build the AI assistant"),
+    ("part1-build-the-app", "04-queue-and-worker", "04. Add a queue and a worker"),
+    ("part2-metrics", "05-prometheus", "05. Collect metrics with Prometheus"),
+    ("part2-metrics", "06-java-metrics", "06. Add metrics to Java"),
+    ("part2-metrics", "07-python-metrics", "07. Add metrics to Python"),
+    ("part2-metrics", "08-promql", "08. Query metrics with PromQL"),
+    ("part3-traces", "09-tempo-and-grafana", "09. Set up Tempo and Grafana"),
+    ("part3-traces", "10-java-traces", "10. Add traces to Java"),
+    ("part3-traces", "11-python-traces", "11. Add traces to Python"),
+    ("part3-traces", "12-traces-across-the-queue", "12. Trace across the queue"),
+    ("part3-traces", "13-traceql", "13. Search traces with TraceQL"),
+    ("part4-operate", "14-dashboards", "14. Build dashboards"),
+    ("part4-operate", "15-alerts", "15. Create alerts"),
+    ("part4-operate", "16-find-faults", "16. Find faults"),
+    ("part4-operate", "17-privacy-and-production", "17. Privacy and production settings"),
+    ("part4-operate", "18-your-project", "18. Apply to your project"),
+):
+    LESSONS[name] = (f"{part}/{'01-the-demo-app' if name == '01-demo-app' else name}", title)
+LESSONS["A-scripts"] = ("appendix/a-scripts", "A. Scripts")
 # Chat-style or persuasive wording that must not appear in a lesson (code blocks are not checked)
 BANNED = ["why it matters", "learned nothing", "not blind", "no mystery", "heart of the course", "now you have",
           "you do not understand", "role hat", "architect lens", "interview", "here is what is inside",
           "as we discussed", "you asked", "let's", "simply", " just "]
-COMING = ["00. Manual installation", "03. AI assistant", "04. Queue and worker", "05-08. Metrics", "09-13. Traces",
-          "14-18. Operate"]
 LANG = {".java": "java", ".xml": "xml", ".properties": "properties", ".sql": "sql", ".ps1": "powershell",
         ".bat": "bat", ".yml": "yaml", ".yaml": "yaml", ".ini": "ini", ".py": "python"}
 
@@ -63,14 +84,32 @@ def some_lines(match):
     return f"From `{rel}`, line {first + 1}:\n{fence(path, chr(10).join(lines[first:last + 1]))}"
 
 
+def changed_file(match):
+    """The lines that are new in this lesson, then the whole file."""
+    number, rel = int(match.group(1)), match.group(2)
+    old = (base(f"lesson-{number - 1:02d}") / rel).read_text(encoding="utf-8").splitlines()
+    path = base(f"lesson-{number:02d}") / rel
+    new = path.read_text(encoding="utf-8")
+    added = [line[2:] for line in difflib.ndiff(old, new.splitlines()) if line.startswith("+ ")]
+    added = "\n".join(line for line in added if line.strip())
+    return (f"New or changed lines:\n\n```text\n{added}\n```\n\nReplace the whole content of the file:\n\n"
+            f"**File:** `{rel}`\n{fence(path, new)}")
+
+
+def next_link(current):
+    keys = list(LESSONS)
+    folder, title = LESSONS[keys[keys.index(current) + 1]]
+    href = Path(os.path.relpath(TUTORIAL / folder / "index.html", TUTORIAL / LESSONS[current][0])).as_posix()
+    return f"**Next:** [{title}]({href})"
+
+
 def menu(current):
     here = TUTORIAL / LESSONS[current][0]
     links = []
     for key, (folder, title) in LESSONS.items():
         target = "00-README-setup-and-roadmap.html" if folder == "." else f"{folder}/index.html"
-        href = Path(__import__("os").path.relpath(TUTORIAL / target, here)).as_posix()
+        href = Path(os.path.relpath(TUTORIAL / target, here)).as_posix()
         links.append(f'<a href="{href}" class="{"here" if key == current else ""}">{title}</a>')
-    links += [f'<a class="soon">{t} (coming)</a>' for t in COMING]
     return "<nav><b>AI Observability</b>" + "".join(links) + "</nav>"
 
 
@@ -89,6 +128,9 @@ def pictures(text, folder, page):
 def build(page):
     for key, (folder_name, title) in LESSONS.items():
         text = (SRC / f"{key}.src.md").read_text(encoding="utf-8")
+        text = re.sub(r"\{\{change:(\d+):(.+?)\}\}", changed_file, text)
+        if "{{next}}" in text:
+            text = text.replace("{{next}}", next_link(key))
         text = re.sub(r"\{\{file:([\w-]+):(.+?)\}\}", whole_file, text)
         text = re.sub(r"\{\{lines:([\w-]+):(.+?)\}\}", some_lines, text)
         prose = re.sub(r"```.*?```", "", text, flags=re.S).lower()
