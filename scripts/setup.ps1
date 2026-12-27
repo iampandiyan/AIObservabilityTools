@@ -45,5 +45,17 @@ if (-not (Test-Path (Join-Path $Root '.venv\Scripts\python.exe'))) {
 }
 Write-Host 'OK       python'
 
+Write-Host 'Python packages ...'
+& $uv pip install --quiet --python (Join-Path $Root '.venv\Scripts\python.exe') -r (Join-Path $Root 'sample\assistant\requirements.txt')
+if ($LASTEXITCODE -ne 0) { throw 'Could not install the Python packages. Run setup.bat again.' }
+Write-Host 'OK       python packages'
+
+# Build the Java service (the first time downloads its libraries and takes a few minutes).
+Write-Host 'Build order-service ...'
+$env:JAVA_HOME = Join-Path $ToolsDir 'jdk'
+& (Join-Path $ToolsDir 'maven\bin\mvn.cmd') -q -B "-Dmaven.repo.local=$ToolsDir\m2" -f (Join-Path $Root 'sample\order-service\pom.xml') package
+if ($LASTEXITCODE -ne 0) { throw 'The Java build failed. Read the lines above.' }
+Write-Host 'OK       order-service'
+
 Write-Host ''
 Write-Host 'Setup finished. Next: start.bat'
