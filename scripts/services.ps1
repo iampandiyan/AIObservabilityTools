@@ -3,4 +3,5 @@ $Services = @(
   @{ Name='tempo';      Exe='tools\tempo\tempo.exe';           Args='-config.file=config/tempo/tempo.yaml'; Ready='http://127.0.0.1:3200/ready' }
   @{ Name='prometheus'; Exe='tools\prometheus\prometheus.exe'; Args='--config.file=config/prometheus/prometheus.yml --storage.tsdb.path=data/prometheus --storage.tsdb.retention.time=7d --web.listen-address=127.0.0.1:9090 --web.enable-lifecycle'; Ready='http://127.0.0.1:9090/-/ready' }
   @{ Name='grafana';    Exe='tools\grafana\bin\grafana.exe';   Args='server --homepath tools/grafana --config config/grafana/grafana.ini'; Ready='http://127.0.0.1:3000/api/health' }
+  @{ Name='practice';   Exe='.venv\Scripts\python.exe';       Args='practice/meter.py'; Ready='http://127.0.0.1:8010/metrics' }
 )

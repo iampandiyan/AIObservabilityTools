@@ -34,5 +34,16 @@ foreach ($t in $Tools) {
     if (-not (Test-Path (Join-Path $dest $probe))) { throw "$name is missing $probe after unzip." }
     Write-Host "OK       $name"
 }
+# Python, kept inside this folder too.
+$env:UV_PYTHON_INSTALL_DIR = Join-Path $ToolsDir 'python'
+$env:UV_CACHE_DIR = Join-Path $ToolsDir 'uv-cache'
+$uv = Join-Path $ToolsDir 'uv\uv.exe'
+if (-not (Test-Path (Join-Path $Root '.venv\Scripts\python.exe'))) {
+    Write-Host 'Download python ...'
+    & $uv venv --python 3.12.11 --managed-python (Join-Path $Root '.venv')
+    if ($LASTEXITCODE -ne 0) { throw 'Could not set up Python. Run setup.bat again.' }
+}
+Write-Host 'OK       python'
+
 Write-Host ''
 Write-Host 'Setup finished. Next: start.bat'
