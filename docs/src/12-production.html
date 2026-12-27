@@ -1,0 +1,24 @@
+<!--title: Privacy, sampling, production-->
+<h2>The problem</h2>
+<p>A laptop is forgiving. A real system has private data, millions of requests, a bill for storage, and strangers on the network.</p>
+<h2>An everyday picture</h2>
+<p>A shop camera: useful, but you do not point it at the card machine, keep the film for ever, or put the screen in the window.</p>
+<h2>Play first</h2><div class="play" data-play="sampling"></div>
+<h2>Privacy</h2>
+<p>Question and answer text stays out of traces unless you switch it on:</p>
+{{code:sample/assistant/telemetry.py|# Private data|CAPTURE_TEXT = os.getenv}}
+<div class="box do"><strong>Try it</strong>In PowerShell: <code>$env:CAPTURE_TEXT="true"</code>, then <code>.\stop.bat assistant</code> and <code>.\start.bat assistant</code>. Ask a question and read the model span. Then <code>$env:CAPTURE_TEXT="false"</code> and restart it again.</div>
+<p>Also check error messages: a stack trace or an exception text can carry data into a span.</p>
+<h2>Sampling</h2>
+<p><b>Sampling</b> means keeping only some traces. Python reads <code>TRACING_SAMPLING</code>; Java uses <code>management.tracing.sampling.probability</code>. 0.1 keeps about 1 in 10. A dropped trace is gone, so a rare failure may not be there.</p>
+<h2>Retention</h2>
+<p><b>Retention</b>: how long data is kept. Here metrics stay 7 days and traces 24 hours:</p>
+{{code:scripts/services.ps1|Name='prometheus'|Name='prometheus'}}
+<h2>Before real users: a list</h2>
+<ul><li>Never open Prometheus, Tempo, Grafana or <code>/actuator</code> to the internet.</li><li>Change the Grafana password and give people their own accounts.</li><li>Use a time between visits of 15 to 60 seconds.</li><li>Keep label values few.</li><li>Watch the disk. Decide retention on purpose.</li><li>In Kubernetes or Docker the same settings apply; addresses change from 127.0.0.1 to service names.</li></ul>
+<h2>Break it</h2>
+<div class="box do"><strong>Keep nothing</strong>Set <code>$env:TRACING_SAMPLING="0"</code>, restart the assistant, ask a question. No new assistant trace, but the counters still go up. Set it back to <code>1.0</code> and restart.</div>
+<h2>Check yourself</h2>
+<p><b>1.</b> With sampling at 10%, are your request counts wrong?</p><div class="quiz" data-answer="1" data-why="Metrics are counted separately and are not sampled."><button>Yes</button><button>No</button></div>
+<p><b>2.</b> Who should reach Prometheus?</p><div class="quiz" data-answer="0" data-why="It shows the inside of your system and has no sign-in by default."><button>Only your team, over a private way</button><button>Anyone</button></div>
+<div class="box do"><strong>Your turn</strong>List every place your application might put personal data into a label, a span or a log.</div>

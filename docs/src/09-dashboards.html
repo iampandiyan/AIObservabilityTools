@@ -1,0 +1,29 @@
+<!--title: Dashboards-->
+<h2>The problem</h2>
+<p>Typing queries while a customer waits is too slow. A dashboard shows the usual answers at a glance.</p>
+<h2>An everyday picture</h2>
+<p>The car's instrument panel. It shows; it does not measure.</p>
+<h2>How to design one</h2>
+<p><b>Question → metric → query → panel.</b> Start from the question.</p>
+<table><tr><th>Question</th><th>Metric</th><th>Panel</th></tr><tr><td>Are people being answered?</td><td>assistant_questions_total by outcome</td><td>Time series</td></tr><tr><td>How slow is the worst case?</td><td>assistant_answer_seconds, p95</td><td>Time series, unit seconds</td></tr><tr><td>What did today cost?</td><td>assistant_cost_usd_total</td><td>Stat (one big number)</td></tr></table>
+<p>Put big numbers on top, trends below.</p>
+<h2>The picture of the system</h2>{{map:grafana}}
+<h2>Play first</h2><div class="play" data-play="panel"></div>
+<h2>Do it for real</h2>
+<div class="box do"><strong>Open the ready-made six</strong>Run <code>traffic.bat 600</code>. In Grafana: <b>Dashboards &gt; Sample shop</b>.</div>
+{{fig:09-support|Support assistant}}{{fig:09-ai-calls|AI calls and cost. The prices are made up.}}{{fig:09-pipeline|AI pipeline: review checks}}{{fig:09-checkout|Checkout and events}}{{fig:09-services|Services}}{{fig:09-database-queue|Database and queue}}
+<div class="box do"><strong>Build one yourself</strong>
+<ol><li><b>New &gt; New dashboard</b>, then add a panel.</li><li>Choose <b>Prometheus</b>.</li><li>Switch to <b>Code</b> and paste <code>sum by (topic) (rate(assistant_questions_total[1m]))</code></li><li>Set the legend to <code>{{topic}}</code> and give the panel the title "Questions by topic".</li><li><b>Save</b>.</li></ol></div>
+{{fig:09-edit|A panel is a query plus a way to draw it.}}
+<h2>Read the code: dashboards as files</h2>
+<p>A dashboard is a JSON file. Grafana loads every file in one folder:</p>
+{{code:config/grafana/provisioning/dashboards/dashboards.yml|providers:|path: config/grafana/dashboards}}
+<p>The sample writes its six files from one short script:</p>
+{{code:scripts/make_dashboards.py|dashboard("support"|stat("Could not answer"}}
+<p>To keep a dashboard you built: open its settings, choose <b>JSON model</b>, copy the text into a new file in <code>config/grafana/dashboards</code>.</p>
+<h2>Break it</h2>
+<div class="box do"><strong>Change a metric name</strong>Edit a panel and misspell the metric. It says "No data". This is the most common cause in real projects.</div>
+<h2>Check yourself</h2>
+<p><b>1.</b> Best panel for "cost today"?</p><div class="quiz" data-answer="0" data-why="One number answers the question at once."><button>Stat</button><button>A line for every request</button></div>
+<p><b>2.</b> Where does Grafana get the numbers?</p><div class="quiz" data-answer="1" data-why="Grafana asks Prometheus each time it draws."><button>It measures them</button><button>From Prometheus, when it draws</button></div>
+<div class="box do"><strong>Your turn</strong>Design a dashboard of your own with three panels. Write the three questions first.</div>

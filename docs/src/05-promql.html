@@ -1,0 +1,26 @@
+<!--title: Asking questions: PromQL-->
+<h2>The problem</h2>
+<p>A counter says "1060". Is that a lot? You want "how many each second, right now", "how many failed", and "how slow are the slowest".</p>
+<h2>An everyday picture</h2>
+<p>The car's distance meter says 48,210 km. Your speed is how fast that number is changing.</p>
+<div class="box word"><strong>New words</strong><b>PromQL</b>: Prometheus's question language.<br><b>rate</b>: how fast a counter grows each second.<br><b>p95</b>: the time that 95 of 100 requests stay under.</div>
+<h2>Play first</h2><div class="play" data-play="rate"></div>
+<h2>Do it for real</h2>
+<p>Keep <code>traffic.bat 600</code> running. Type each query at <a href="http://127.0.0.1:9090/query">Prometheus</a> and open the <b>Graph</b> tab.</p>
+<div class="box do"><strong>1. The raw counter</strong><pre><code>assistant_questions_total{outcome="answered"}</code></pre>The braces filter by label.</div>
+{{fig:05-counter|Counters only climb.}}
+<div class="box do"><strong>2. Speed, added up by topic</strong><pre><code>sum by (topic) (rate(assistant_questions_total[1m]))</code></pre><code>[1m]</code> looks at the last minute. <code>sum by (topic)</code> keeps one line for each topic.</div>
+{{fig:05-rate|Questions each second.}}
+<div class="box do"><strong>3. The share that failed</strong><pre><code>sum(rate(assistant_model_calls_total{outcome="error"}[1m])) / sum(rate(assistant_model_calls_total[1m]))</code></pre>0.02 means 2 of every 100.</div>
+<div class="box do"><strong>4. p95 time of a model call</strong><pre><code>histogram_quantile(0.95, sum by (le, purpose) (rate(assistant_model_seconds_bucket[1m])))</code></pre><code>le</code> means "less than or equal": the edge of each bucket. Keep it in <code>sum by</code>.</div>
+{{fig:05-p95|p95 by purpose.}}
+<div class="box fix"><strong>If it did not work</strong>"Empty query result": make traffic and wait. <code>NaN</code>: nothing happened in that minute, so there is nothing to divide.</div>
+<h2>Read the code</h2>
+<p>A histogram needs its bucket edges, in seconds:</p>
+{{code:sample/assistant/metrics.py|SECONDS = (|MODEL_SECONDS = Histogram}}
+<h2>Break it</h2>
+<div class="box do"><strong>Remove <code>le</code></strong>Run query 4 with <code>sum by (purpose)</code>. The result is empty or meaningless, because the buckets were added together.</div>
+<h2>Check yourself</h2>
+<p><b>1.</b> Why use <code>rate</code> on a counter?</p><div class="quiz" data-answer="0" data-why="The total depends on how long the program has run. The speed does not."><button>The total by itself says little about now</button><button>Counters cannot be drawn</button></div>
+<p><b>2.</b> p95 is 3 s. What is true?</p><div class="quiz" data-answer="1" data-why="95 of 100 are faster; the other 5 are slower."><button>The average is 3 s</button><button>5 of 100 take longer than 3 s</button><button>All take 3 s</button></div>
+<div class="box do"><strong>Your turn</strong>Write a query for tokens each second, split by <code>direction</code>. The metric is <code>assistant_tokens_total</code>.</div>

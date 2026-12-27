@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>6. Traces and Tempo</title>
+<link rel="stylesheet" href="../assets/style.css"><script src="../assets/app.js"></script><script src="../assets/play.js" defer></script></head>
+<body data-chapter="06-traces-and-tempo"><main>
+<h1>6. Traces and Tempo</h1>
+<h2>The problem</h2>
+<p>Metrics say answers are slow. They do not say which step is slow: the model, a tool, or the database.</p>
+<h2>An everyday picture</h2>
+<p>Courier tracking: one parcel number, and every stop with its time.</p>
+<div class="box word"><strong>New words</strong><b>Trace</b>: the whole journey of one request. It has one <b>trace ID</b>.<br><b>Span</b>: one step, with a name, a start and a length. A span can contain other spans.<br><b>Attribute</b>: a detail written on a span, such as the number of tokens.</div>
+<h2>The picture of the system</h2><svg viewBox="0 0 770 190" role="img" aria-label="Map of the system"><defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><path class="arrow" d="M298 45H184"/><text x="240" y="37" text-anchor="middle">reads</text><path class="arrow" d="M298 60L184 130"/><path class="arrow" d="M182 155H296"/><text x="240" y="172" text-anchor="middle">send traces</text><path class="arrow" d="M182 70L296 135"/><path class="arrow" d="M588 88L474 50"/><path class="arrow" d="M588 112L474 148"/><text x="540" y="104" text-anchor="middle">asks</text><rect class="node" x="10" y="20" width="170" height="60" rx="10" style="stroke:var(--app);opacity:.45"/><text x="95" y="56" text-anchor="middle">Order service (Java)</text><rect class="node" x="10" y="120" width="170" height="60" rx="10" style="stroke:var(--app);opacity:.45"/><text x="95" y="156" text-anchor="middle">Assistant (Python)</text><rect class="node" x="300" y="20" width="170" height="60" rx="10" style="stroke:var(--prom);opacity:.45"/><text x="385" y="56" text-anchor="middle">Prometheus: numbers</text><rect class="node" x="300" y="120" width="170" height="60" rx="10" style="stroke:var(--tempo);stroke-width:6"/><text x="385" y="156" text-anchor="middle">Tempo: traces</text><rect class="node" x="590" y="70" width="170" height="60" rx="10" style="stroke:var(--graf);opacity:.45"/><text x="675" y="106" text-anchor="middle">Grafana: screens</text></svg>
+<p>Unlike metrics, <b>your program sends</b> traces to Tempo.</p>
+<h2>Play first</h2><div class="play" data-play="waterfall"></div>
+<h2>Do it for real</h2>
+<div class="box do"><strong>Find one trace</strong>Press <b>Where is my order</b> in the shop. Open Grafana (<code>admin</code> / <code>admin</code>), choose <b>Explore</b>, then <b>Tempo</b>, then <b>TraceQL</b>. Type <code>{ name = "execute_tool get_order" }</code>, run it and click a trace ID.</div>
+<div class="box see"><strong>You should see</strong>Bars, one under the other. The longer the bar, the more time. Allow up to a minute for a new trace to appear in the search.</div>
+<figure><img src="../shots/06-trace.png" alt="Seven spans from two programs in one trace. The two model calls take most of the time."><figcaption>Seven spans from two programs in one trace. The two model calls take most of the time.</figcaption></figure>
+<h2>Read the code</h2>
+<p>Tempo's door for traces:</p>
+<p class="from">From <code>config/tempo/tempo.yaml</code>, line 7</p><pre><code>distributor:
+  receivers:
+    otlp:
+      protocols:
+        http:
+          endpoint: 127.0.0.1:4318  # apps send traces here</code></pre>
+<p>How long traces are kept:</p>
+<p class="from">From <code>config/tempo/tempo.yaml</code>, line 25</p><pre><code># Keep traces for 24 hours, then delete them (Tempo&#x27;s default is 14 days)
+backend_scheduler:
+  provider:
+    compaction:
+      compaction:
+        block_retention: 24h
+backend_worker:</code></pre>
+<h2>Break it</h2>
+<div class="box do"><strong>Stop Tempo</strong><code>.\stop.bat tempo</code>, ask a question. The shop still answers: tracing must never break the application. Traces that could not be sent are lost. Start Tempo again.</div>
+<h2>Check yourself</h2>
+<p><b>1.</b> Who sends traces?</p><div class="quiz" data-answer="0" data-why="The program pushes spans to Tempo, on port 4318."><button>The program</button><button>Tempo fetches them</button><button>Prometheus</button></div>
+<p><b>2.</b> Two bars are side by side under one parent. The parent is slow. Where do you look?</p><div class="quiz" data-answer="1" data-why="The longest child is where the time went."><button>The first bar</button><button>The longest bar</button></div>
+<div class="box do"><strong>Your turn</strong>Find a <b>Slow answer</b> trace and say which span is the slow one.</div>
+
+</main></body></html>

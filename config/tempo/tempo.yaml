@@ -21,3 +21,13 @@ storage:
 
 usage_report:
   reporting_enabled: false
+
+# Keep traces for 24 hours, then delete them (Tempo's default is 14 days)
+backend_scheduler:
+  provider:
+    compaction:
+      compaction:
+        block_retention: 24h
+backend_worker:
+  compaction:
+    block_retention: 24h

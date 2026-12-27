@@ -1,0 +1,35 @@
+<!--title: Tracing in your code-->
+<h2>The problem</h2>
+<p>Libraries record web requests by themselves. They cannot know what "model call" or "payment" means. And when work moves to another program, the trace must go with it.</p>
+<h2>An everyday picture</h2>
+<p>A parcel keeps the same tracking number when it moves from the van to the plane. If someone removes the label, the second half looks like a different parcel.</p>
+<div class="box word"><strong>New words</strong><b>OpenTelemetry</b>: a common way to make and send traces, in many languages.<br><b>Context propagation</b>: passing the trace ID on.<br><b>traceparent</b>: the header that carries it.</div>
+<h2>The picture of the system</h2>{{map:app}}
+<h2>Play first</h2><div class="play" data-play="context"></div>
+<h2>Do it for real</h2>
+<div class="box do"><strong>Follow one review</strong>Press <b>Post a review</b>. In Grafana search <code>{ name = "publish review" }</code>.</div>
+{{fig:06-review|One trace: Java web request, the queue, the Java worker, then the Python assistant.}}
+<h2>Read the code: Python</h2>
+<p>Set up once. The last two lines record requests coming in and going out:</p>
+{{code:sample/assistant/telemetry.py|def setup_tracing(app):|HTTPXClientInstrumentor().instrument()}}
+<p>Your own span for a tool:</p>
+{{code:sample/assistant/telemetry.py|@contextmanager|metrics.TOOL_CALLS}}
+<p>For a model call, record the model and the tokens. The names beginning <code>gen_ai.</code> come from OpenTelemetry's naming for AI. That naming may still change between versions.</p>
+{{code:sample/assistant/telemetry.py|def model_call(|span.set_attribute("assistant.purpose"}}
+{{code:sample/assistant/telemetry.py|used = {"input"|metrics.COST.labels}}
+<h2>Read the code: Java</h2>
+{{code:sample/order-service/pom.xml|<!-- Traces|spring-boot-starter-opentelemetry}}
+{{code:sample/order-service/src/main/resources/application.properties|# Traces: send|otlp.metrics.export.enabled}}
+<p>Your own span, around the payment:</p>
+{{code:sample/order-service/src/main/java/demo/shop/ShopController.java|Observation.createNotStarted("payment"|.observe(}}
+<p>Across the queue, you write the ID into the message and read it back:</p>
+{{code:sample/order-service/src/main/java/demo/shop/ReviewQueue.java|void publish(String text)|span.end();}}
+{{code:sample/order-service/src/main/java/demo/shop/ReviewQueue.java|private void handle(Message message)|assistant.post()}}
+<p>And leave the noise out, so Prometheus's visits do not fill Tempo:</p>
+{{code:sample/order-service/src/main/java/demo/shop/TracingFilter.java|@Bean|getRequestURI}}
+<h2>Break it</h2>
+<div class="box do"><strong>Drop the label</strong>In <code>ReviewQueue.java</code>, put <code>//</code> before the <code>propagator.inject</code> line. Run <code>stop.bat order-service</code>, then <code>setup.bat</code> (it builds Java again), then <code>start.bat</code>. Post a review and search <code>{ name = "check review" }</code>. The worker now starts a trace of its own. Remove the <code>//</code> and build again.</div>
+<h2>Check yourself</h2>
+<p><b>1.</b> What carries the trace to the next program?</p><div class="quiz" data-answer="2" data-why="A header named traceparent, on a web call or inside a message."><button>The port number</button><button>The log file</button><button>The traceparent header</button></div>
+<p><b>2.</b> Why are question texts not put on spans here by default?</p><div class="quiz" data-answer="0" data-why="They can hold private data, and many people may read traces."><button>They can be private</button><button>Tempo cannot store text</button></div>
+<div class="box do"><strong>Your turn</strong>Add <code>span.set_attribute("assistant.topic", topic)</code> in <code>use_tool</code>. Use <code>trace.get_current_span()</code> to get the span.</div>

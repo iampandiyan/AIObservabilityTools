@@ -1,0 +1,33 @@
+<!--title: Set up-->
+<h2>The problem</h2>
+<p>Before you can learn, five or six programs must be on your laptop. Installing each one by hand takes a long evening. Here one file does it, and nothing is installed into Windows.</p>
+<h2>An everyday picture</h2>
+<p>A lunch box: everything is inside one box. When you finish, you throw away the box (delete the folder) and your kitchen is as before.</p>
+<h2>What you need</h2>
+<ul><li>Windows 10 or 11, 64-bit</li><li>About 4 GB of free disk and 4 GB of free memory</li><li>Internet for the first set up</li><li>No Docker, no paid AI key, no administrator rights</li></ul>
+<h2>Play first</h2><div class="play" data-play="setup"></div>
+<h2>Do it for real</h2>
+<div class="box do"><strong>Step 1: put the folder on a short path</strong>For example <code>C:\ai-observability</code>. Very long paths can break unzipping.</div>
+<div class="box do"><strong>Step 2: set up</strong>Double-click <code>setup.bat</code> and wait. The first time downloads a lot.</div>
+<div class="box see"><strong>You should see</strong><code>OK</code> for each tool, and at the end <code>Setup finished. Next: start.bat</code></div>
+<div class="box do"><strong>Step 3: start</strong>Double-click <code>start.bat</code>. Then run <code>check.bat</code>.</div>
+<div class="box see"><strong>You should see</strong><code>OK</code> next to tempo, prometheus, grafana, practice, assistant and order-service.</div>
+<div class="box do"><strong>Step 4: open the sample shop</strong>Go to <a href="http://127.0.0.1:8000">http://127.0.0.1:8000</a> and press some buttons.</div>
+{{fig:00-shop|The sample shop. Each button does real work with dummy data.}}
+<p>To stop everything, run <code>stop.bat</code>.</p>
+<div class="box fix"><strong>If it did not work</strong>
+"Download failed" or "checksum differs": run <code>setup.bat</code> again.<br>
+"running scripts is disabled": use the <code>.bat</code> files, not the <code>.ps1</code> files.<br>
+"another program already uses its port": close that program. The ports are 3000, 3200, 4318, 8000, 8010, 8081 and 9090.<br>
+An office laptop may block downloaded programs. Ask your IT team, or use your own laptop.</div>
+<h2>Read the code</h2>
+<p>Each program that <code>start.bat</code> runs is one line in a list. "Ready" is the address that answers when it works.</p>
+{{code:scripts/services.ps1|$Services = @(|)}}
+<h2>Break it</h2>
+<div class="box do"><strong>Stop one program</strong><code>.\stop.bat grafana</code>, then <code>.\check.bat</code>. Grafana shows NOT OK. Fix it with <code>.\start.bat grafana</code>.</div>
+<h2>Check yourself</h2>
+<p><b>1.</b> Where do the tools go?</p>
+<div class="quiz" data-answer="0" data-why="Everything stays in the project folder, so deleting the folder removes it."><button>Into the tools folder of the project</button><button>Into Program Files</button><button>Into Docker</button></div>
+<p><b>2.</b> Something shows NOT OK. What do you read?</p>
+<div class="quiz" data-answer="1" data-why="Each program writes what happened into its own log file."><button>The Windows registry</button><button>The file in the logs folder that has its name</button><button>Nothing, just restart the laptop</button></div>
+<div class="box do"><strong>Your turn</strong>Press "Make traffic" on the shop page and leave it for two minutes. You will use those numbers later.</div>

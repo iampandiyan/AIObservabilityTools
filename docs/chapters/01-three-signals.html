@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1. Metrics, traces, logs</title>
+<link rel="stylesheet" href="../assets/style.css"><script src="../assets/app.js"></script><script src="../assets/play.js" defer></script></head>
+<body data-chapter="01-three-signals"><main>
+<h1>1. Metrics, traces, logs</h1>
+<h2>The problem</h2>
+<p>A customer says: "The assistant is slow and sometimes wrong." Three different questions hide inside: <b>How often?</b> <b>Where does the time go?</b> <b>What exactly happened?</b></p>
+<h2>An everyday picture</h2>
+<table><tr><th>Signal</th><th>Picture</th><th>Answers</th><th>Tool here</th></tr>
+<tr><td><b>Metric</b></td><td>Car speedometer: a number that changes</td><td>How many, how fast, how often</td><td>Prometheus</td></tr>
+<tr><td><b>Trace</b></td><td>Courier tracking: every stop of one parcel, with times</td><td>Where one request spent its time</td><td>Tempo</td></tr>
+<tr><td><b>Log</b></td><td>Diary: one line for each thing that happened</td><td>What the program said at that moment</td><td>Explained only; the sample writes plain log files</td></tr></table>
+<div class="box word"><strong>New words</strong><b>Observability</b>: being able to tell what a program is doing from what it gives out.<br><b>Span</b>: one step inside a trace.</div>
+<h2>Why AI applications need more</h2>
+<p>An AI feature can answer quickly, with no error, and still be wrong or expensive. So you also record: tokens used, cost, which tools ran, searches that found nothing, and questions a safety rule blocked.</p>
+<h2>The picture of the system</h2><svg viewBox="0 0 770 190" role="img" aria-label="Map of the system"><defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><path class="arrow" d="M298 45H184"/><text x="240" y="37" text-anchor="middle">reads</text><path class="arrow" d="M298 60L184 130"/><path class="arrow" d="M182 155H296"/><text x="240" y="172" text-anchor="middle">send traces</text><path class="arrow" d="M182 70L296 135"/><path class="arrow" d="M588 88L474 50"/><path class="arrow" d="M588 112L474 148"/><text x="540" y="104" text-anchor="middle">asks</text><rect class="node" x="10" y="20" width="170" height="60" rx="10" style="stroke:var(--app);stroke-width:6"/><text x="95" y="56" text-anchor="middle">Order service (Java)</text><rect class="node" x="10" y="120" width="170" height="60" rx="10" style="stroke:var(--app);stroke-width:6"/><text x="95" y="156" text-anchor="middle">Assistant (Python)</text><rect class="node" x="300" y="20" width="170" height="60" rx="10" style="stroke:var(--prom);stroke-width:6"/><text x="385" y="56" text-anchor="middle">Prometheus: numbers</text><rect class="node" x="300" y="120" width="170" height="60" rx="10" style="stroke:var(--tempo);stroke-width:6"/><text x="385" y="156" text-anchor="middle">Tempo: traces</text><rect class="node" x="590" y="70" width="170" height="60" rx="10" style="stroke:var(--graf);stroke-width:6"/><text x="675" y="106" text-anchor="middle">Grafana: screens</text></svg>
+<h2>Play first</h2><div class="play" data-play="map"></div><p>Now send a question and watch all three signals appear:</p><div class="play" data-play="signals"></div>
+<h2>Do it for real</h2>
+<div class="box do"><strong>Ask one question</strong>With everything started, open <a href="http://127.0.0.1:8000">the shop</a> and press <b>Where is my order</b>.</div>
+<p>That one press left a metric (a counter went up by one) and a trace (a list of timed steps).</p>
+<figure><img src="../shots/06-trace.png" alt="One question as a trace: the model is called, a tool asks the order service, the model is called again."><figcaption>One question as a trace: the model is called, a tool asks the order service, the model is called again.</figcaption></figure>
+<h2>Read the code</h2>
+<p>One function answers the question. The monitoring sits around the normal work:</p>
+<p class="from">From <code>sample/assistant/app.py</code>, line 109</p><pre><code>def chat(q: Question):
+    if q.topic not in QUESTIONS:
+        return JSONResponse({&quot;error&quot;: &quot;Unknown topic&quot;}, status_code=400)
+    started = time.perf_counter()
+    outcome, status = &quot;error&quot;, 200
+    try:
+        outcome, text = answer(q.topic, q.confirm)
+    except ModelError as e:
+        text, status = str(e), 503
+    except httpx.HTTPError:
+        text, status = &quot;The shop did not answer. Is order-service running?&quot;, 502
+    metrics.QUESTIONS.labels(q.topic, outcome).inc()
+    metrics.ANSWER_SECONDS.labels(q.topic).observe(time.perf_counter() - started)
+    return JSONResponse({&quot;question&quot;: QUESTIONS[q.topic], &quot;outcome&quot;: outcome, &quot;answer&quot;: text}, status_code=status)</code></pre>
+<p>The last lines before <code>return</code> are metrics. The traces come from <code>telemetry.py</code>, chapter 7.</p>
+<h2>Break it</h2>
+<div class="box do"><strong>Stop the order service</strong><code>.\stop.bat order-service</code>, press <b>Where is my order</b>, read the answer, then <code>.\start.bat order-service</code>.</div>
+<h2>Check yourself</h2>
+<p><b>1.</b> "How many questions failed this hour?" Which signal?</p>
+<div class="quiz" data-answer="0" data-why="Counting over time is what metrics are for."><button>Metric</button><button>Trace</button><button>Neither</button></div>
+<p><b>2.</b> "Why did this one answer take 9 seconds?"</p>
+<div class="quiz" data-answer="1" data-why="A trace shows each step of that one request with its time."><button>Metric</button><button>Trace</button><button>The speedometer</button></div>
+<p><b>3.</b> Is a fast answer with no error always a good answer?</p>
+<div class="quiz" data-answer="1" data-why="A model can be wrong without failing. Record what helps you notice: empty searches, blocked questions, feedback."><button>Yes</button><button>No</button></div>
+<div class="box do"><strong>Your turn</strong>Write down three questions about your own application. Mark each one M (metric), T (trace) or L (log).</div>
+
+</main></body></html>

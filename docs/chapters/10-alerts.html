@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>10. Alerts</title>
+<link rel="stylesheet" href="../assets/style.css"><script src="../assets/app.js"></script><script src="../assets/play.js" defer></script></head>
+<body data-chapter="10-alerts"><main>
+<h1>10. Alerts</h1>
+<h2>The problem</h2>
+<p>Nobody watches a dashboard at 3 in the night. The system must notice by itself.</p>
+<h2>An everyday picture</h2>
+<p>A smoke alarm. It rings for smoke that stays, not for one puff.</p>
+<div class="box word"><strong>States</strong><b>Inactive</b>: all fine. <b>Pending</b>: the problem is there but not long enough. <b>Firing</b>: it stayed for the whole <code>for</code> time.</div>
+<h2>Play first</h2><div class="play" data-play="alert"></div>
+<h2>Do it for real</h2>
+<div class="box do"><strong>Make one fire</strong>Run <code>.\stop.bat order-service</code>, wait 40 seconds, open <a href="http://127.0.0.1:9090/alerts">http://127.0.0.1:9090/alerts</a>. Then <code>.\start.bat order-service</code>.</div>
+<figure><img src="../shots/10-alerts.png" alt="ProgramDown is firing."><figcaption>ProgramDown is firing.</figcaption></figure>
+<h2>Read the code</h2>
+<p class="from">From <code>config/prometheus/alerts.yml</code>, line 2</p><pre><code>groups:
+  - name: sample-shop
+    rules:
+      - alert: ProgramDown
+        expr: up == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: &quot;{{ $labels.job }} does not answer&quot;
+          what_to_do: &quot;Run check.bat, then read its log file.&quot;</code></pre>
+<p><code>expr</code> is the question, <code>for</code> is the patience, <code>annotations</code> tell the person what to do.</p>
+<p class="from">From <code>config/prometheus/alerts.yml</code>, line 13</p><pre><code>- alert: ModelErrors
+  expr: sum(rate(assistant_model_calls_total{outcome=&quot;error&quot;}[1m])) / sum(rate(assistant_model_calls_total[1m])) &gt; 0.05
+  for: 30s
+  labels: { severity: warning }
+  annotations:</code></pre>
+<p>Prometheus only shows the alert here. To send email or a chat message, add <b>Alertmanager</b>, or use Grafana's alerting. That is not part of this sample.</p>
+<h2>Break it</h2>
+<div class="box do"><strong>Remove the patience</strong>Set <code>for: 0s</code> on ProgramDown, restart Prometheus, and restart a program. The alert fires for a moment that did not matter. Put <code>30s</code> back.</div>
+<h2>Check yourself</h2>
+<p><b>1.</b> Why <code>for</code>?</p><div class="quiz" data-answer="1" data-why="Short blips would wake people for nothing."><button>To save disk</button><button>To ignore short blips</button></div>
+<p><b>2.</b> A good alert</p><div class="quiz" data-answer="0" data-why="An alert with no action gets ignored."><button>asks someone to do something</button><button>fires for every error</button></div>
+<div class="box do"><strong>Your turn</strong>Write a rule for "payments fail": use <code>shop_checkouts_total{result="payment_failed"}</code>.</div>
+
+</main></body></html>

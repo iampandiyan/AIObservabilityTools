@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>13. Add it to your project</title>
+<link rel="stylesheet" href="../assets/style.css"><script src="../assets/app.js"></script><script src="../assets/play.js" defer></script></head>
+<body data-chapter="13-your-project"><main>
+<h1>13. Add it to your project</h1>
+<h2>The problem</h2>
+<p>The sample works. Now your own application needs the same.</p>
+<h2>An everyday picture</h2>
+<p>You learned to cook one dish. Now use your own vegetables.</p>
+<h2>Your checklist</h2><div class="play" data-play="checklist"></div>
+<h2>The ten link points</h2>
+<table><tr><th>#</th><th>Link point</th><th>Copy from</th><th>Chapter</th></tr>
+<tr><td>1</td><td>Give out metrics</td><td>pom.xml and application.properties; <code>/metrics</code> in app.py</td><td><a href="04-metrics-in-code.html">4</a></td></tr>
+<tr><td>2</td><td>Your own metrics</td><td>ShopMetrics.java, metrics.py</td><td><a href="04-metrics-in-code.html">4</a></td></tr>
+<tr><td>3</td><td>Tell Prometheus where to collect</td><td>config/prometheus/prometheus.yml</td><td><a href="03-prometheus-collects.html">3</a></td></tr>
+<tr><td>4</td><td>Send traces</td><td>setup_tracing; application.properties</td><td><a href="07-tracing-in-code.html">7</a></td></tr>
+<tr><td>5</td><td>Your own spans</td><td>model_call, tool_call, payment</td><td><a href="07-tracing-in-code.html">7</a></td></tr>
+<tr><td>6</td><td>Carry the trace across calls and queues</td><td>ReviewQueue.java</td><td><a href="07-tracing-in-code.html">7</a></td></tr>
+<tr><td>7</td><td>Receive and keep traces</td><td>config/tempo/tempo.yaml</td><td><a href="06-traces-and-tempo.html">6</a></td></tr>
+<tr><td>8</td><td>Connect Grafana</td><td>datasources.yml</td><td><a href="02-install-by-hand.html">2</a></td></tr>
+<tr><td>9</td><td>Dashboards as files</td><td>config/grafana</td><td><a href="09-dashboards.html">9</a></td></tr>
+<tr><td>10</td><td>Alert rules</td><td>config/prometheus/alerts.yml</td><td><a href="10-alerts.html">10</a></td></tr></table>
+<h2>Add your program to Prometheus</h2>
+<pre><code>  - job_name: my-app
+    static_configs:
+      - targets: ["127.0.0.1:5000"]</code></pre>
+<p>Replace the name and port. For Java add <code>metrics_path: /actuator/prometheus</code>.</p>
+<h2>Metrics worth having in any AI feature</h2>
+<p>Requests by outcome, time of one answer, model calls by outcome, tokens in and out, estimated cost, tool calls by outcome, empty searches, blocked questions.</p>
+<h2>Final challenge</h2>
+<div class="box do"><strong>Do it on a second small program</strong>Take any small web program of yours. Do points 1 to 6 and 8. You are done when one request shows as a trace and one counter shows on your own dashboard.</div>
+<h2>Check yourself</h2>
+<p><b>1.</b> What do you add first?</p><div class="quiz" data-answer="0" data-why="Metrics are the quickest to add and tell you where to look."><button>Metrics</button><button>Alerts</button><button>Ten dashboards</button></div>
+<p><b>2.</b> Your trace stops at a queue. Why?</p><div class="quiz" data-answer="1" data-why="The traceparent must be written into the message and read back."><button>Tempo cannot show queues</button><button>The trace ID was not passed in the message</button></div>
+
+</main></body></html>

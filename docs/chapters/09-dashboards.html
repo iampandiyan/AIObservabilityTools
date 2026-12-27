@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>9. Dashboards</title>
+<link rel="stylesheet" href="../assets/style.css"><script src="../assets/app.js"></script><script src="../assets/play.js" defer></script></head>
+<body data-chapter="09-dashboards"><main>
+<h1>9. Dashboards</h1>
+<h2>The problem</h2>
+<p>Typing queries while a customer waits is too slow. A dashboard shows the usual answers at a glance.</p>
+<h2>An everyday picture</h2>
+<p>The car's instrument panel. It shows; it does not measure.</p>
+<h2>How to design one</h2>
+<p><b>Question → metric → query → panel.</b> Start from the question.</p>
+<table><tr><th>Question</th><th>Metric</th><th>Panel</th></tr><tr><td>Are people being answered?</td><td>assistant_questions_total by outcome</td><td>Time series</td></tr><tr><td>How slow is the worst case?</td><td>assistant_answer_seconds, p95</td><td>Time series, unit seconds</td></tr><tr><td>What did today cost?</td><td>assistant_cost_usd_total</td><td>Stat (one big number)</td></tr></table>
+<p>Put big numbers on top, trends below.</p>
+<h2>The picture of the system</h2><svg viewBox="0 0 770 190" role="img" aria-label="Map of the system"><defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><path class="arrow" d="M298 45H184"/><text x="240" y="37" text-anchor="middle">reads</text><path class="arrow" d="M298 60L184 130"/><path class="arrow" d="M182 155H296"/><text x="240" y="172" text-anchor="middle">send traces</text><path class="arrow" d="M182 70L296 135"/><path class="arrow" d="M588 88L474 50"/><path class="arrow" d="M588 112L474 148"/><text x="540" y="104" text-anchor="middle">asks</text><rect class="node" x="10" y="20" width="170" height="60" rx="10" style="stroke:var(--app);opacity:.45"/><text x="95" y="56" text-anchor="middle">Order service (Java)</text><rect class="node" x="10" y="120" width="170" height="60" rx="10" style="stroke:var(--app);opacity:.45"/><text x="95" y="156" text-anchor="middle">Assistant (Python)</text><rect class="node" x="300" y="20" width="170" height="60" rx="10" style="stroke:var(--prom);opacity:.45"/><text x="385" y="56" text-anchor="middle">Prometheus: numbers</text><rect class="node" x="300" y="120" width="170" height="60" rx="10" style="stroke:var(--tempo);opacity:.45"/><text x="385" y="156" text-anchor="middle">Tempo: traces</text><rect class="node" x="590" y="70" width="170" height="60" rx="10" style="stroke:var(--graf);stroke-width:6"/><text x="675" y="106" text-anchor="middle">Grafana: screens</text></svg>
+<h2>Play first</h2><div class="play" data-play="panel"></div>
+<h2>Do it for real</h2>
+<div class="box do"><strong>Open the ready-made six</strong>Run <code>traffic.bat 600</code>. In Grafana: <b>Dashboards &gt; Sample shop</b>.</div>
+<figure><img src="../shots/09-support.png" alt="Support assistant"><figcaption>Support assistant</figcaption></figure><figure><img src="../shots/09-ai-calls.png" alt="AI calls and cost. The prices are made up."><figcaption>AI calls and cost. The prices are made up.</figcaption></figure><figure><img src="../shots/09-pipeline.png" alt="AI pipeline: review checks"><figcaption>AI pipeline: review checks</figcaption></figure><figure><img src="../shots/09-checkout.png" alt="Checkout and events"><figcaption>Checkout and events</figcaption></figure><figure><img src="../shots/09-services.png" alt="Services"><figcaption>Services</figcaption></figure><figure><img src="../shots/09-database-queue.png" alt="Database and queue"><figcaption>Database and queue</figcaption></figure>
+<div class="box do"><strong>Build one yourself</strong>
+<ol><li><b>New &gt; New dashboard</b>, then add a panel.</li><li>Choose <b>Prometheus</b>.</li><li>Switch to <b>Code</b> and paste <code>sum by (topic) (rate(assistant_questions_total[1m]))</code></li><li>Set the legend to <code>{{topic}}</code> and give the panel the title "Questions by topic".</li><li><b>Save</b>.</li></ol></div>
+<figure><img src="../shots/09-edit.png" alt="A panel is a query plus a way to draw it."><figcaption>A panel is a query plus a way to draw it.</figcaption></figure>
+<h2>Read the code: dashboards as files</h2>
+<p>A dashboard is a JSON file. Grafana loads every file in one folder:</p>
+<p class="from">From <code>config/grafana/provisioning/dashboards/dashboards.yml</code>, line 3</p><pre><code>providers:
+  - name: sample
+    folder: Sample shop
+    type: file
+    allowUiUpdates: true
+    options:
+      path: config/grafana/dashboards</code></pre>
+<p>The sample writes its six files from one short script:</p>
+<p class="from">From <code>scripts/make_dashboards.py</code>, line 45</p><pre><code>dashboard(&quot;support&quot;, &quot;Support assistant&quot;,
+    [stat(&quot;Questions&quot;, total(&quot;assistant_questions_total&quot;)),
+     stat(&quot;Errors&quot;, total(&quot;assistant_questions_total&quot;, &#x27;{outcome=&quot;error&quot;}&#x27;)),
+     stat(&quot;Blocked&quot;, total(&quot;assistant_guardrail_total&quot;, &#x27;{action=&quot;blocked&quot;}&#x27;)),
+     stat(&quot;Could not answer&quot;, total(&quot;assistant_questions_total&quot;, &#x27;{outcome=&quot;no_answer&quot;}&#x27;))],</code></pre>
+<p>To keep a dashboard you built: open its settings, choose <b>JSON model</b>, copy the text into a new file in <code>config/grafana/dashboards</code>.</p>
+<h2>Break it</h2>
+<div class="box do"><strong>Change a metric name</strong>Edit a panel and misspell the metric. It says "No data". This is the most common cause in real projects.</div>
+<h2>Check yourself</h2>
+<p><b>1.</b> Best panel for "cost today"?</p><div class="quiz" data-answer="0" data-why="One number answers the question at once."><button>Stat</button><button>A line for every request</button></div>
+<p><b>2.</b> Where does Grafana get the numbers?</p><div class="quiz" data-answer="1" data-why="Grafana asks Prometheus each time it draws."><button>It measures them</button><button>From Prometheus, when it draws</button></div>
+<div class="box do"><strong>Your turn</strong>Design a dashboard of your own with three panels. Write the three questions first.</div>
+
+</main></body></html>
