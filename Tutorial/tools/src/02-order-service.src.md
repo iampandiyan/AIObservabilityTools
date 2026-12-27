@@ -1,90 +1,60 @@
-# 02. The order service: a normal API with no monitoring
+# 02. Build the order service
 
-**Role hat: Java Engineer.** Work in your own folder. The reference solution is in `Code\reference\lesson-02`. Open it only when you are stuck.
+**Objective:** build a Java service on port 8081 with an in-memory database and sample data. Monitoring is added in later lessons.
 
-**End state of this lesson:** one Spring Boot service on port 8081, with an in-memory database and dummy data. **No Prometheus, no Tempo, no Grafana yet.**
+![Order service](images/order-service.png)
 
-## 1. Goal and time box
+## Prerequisites
 
-**60 minutes** (35 typing, 25 running and reading). After this lesson you can:
+| Item | Requirement | Check |
+|---|---|---|
+| Java | Version 21 | `java -version` |
+| Project location | `COURSE` set (lesson 01, step 1) | `echo $env:COURSE` |
+| Port 8081 | Not in use | The demo from lesson 01 is stopped |
 
-- Build a Spring Boot service from an empty folder.
-- Run it and call it with `curl.exe`.
-- Cause each failure on purpose (404, 409, 402). Later you will watch these in the tools.
+If `java -version` fails and you completed lesson 01, run these in your terminal:
 
-## 2. Why it matters
+```powershell
+$env:JAVA_HOME = "$env:COURSE\demo\tools\jdk"
+$env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
+```
 
-You will add monitoring to an application that already works. That is what happens at work. Building it plain first shows you exactly which lines monitoring adds.
+**To create a file**, run `notepad` with the file path, answer **Yes**, paste the code and save:
 
-## 3. Concepts explained
+```powershell
+notepad order-service\pom.xml
+```
 
-![The order service](images/order-service.png)
+## Files
 
-| Word | Meaning |
-|---|---|
-| Endpoint | An address the service answers, such as `GET /wallet` |
-| H2 | A database that lives in the program's memory and starts empty each time |
-| Status code | 200 worked, 404 not found, 409 not possible now, 402 payment failed |
+| Step | File | Action |
+|---|---|---|
+| 1 | `mvnw.cmd`, `mvnw`, `.mvn\`, `.gitignore` | Copy |
+| 2 | `order-service\pom.xml` | Create |
+| 3 | `application.properties` | Create |
+| 4 | `schema.sql`, `data.sql` | Create |
+| 5 | `OrderServiceApplication.java` | Create |
+| 6 | `ShopController.java` | Create |
 
-## 4. Setup steps
+## Steps
 
-**1. Create your folder** and open PowerShell in it:
+### Step 1. Create the project folder and copy the build tool
+
+The Maven wrapper (`mvnw`) builds Java projects without installing Maven.
 
 ```powershell
 New-Item -ItemType Directory -Force C:\obs-handson
 cd C:\obs-handson
-```
-
-**2. Say where the course is.** **Change** the path to where the project is on your laptop:
-
-```powershell
-$REF = "C:\obs\Code\reference\lesson-02"
-```
-
-**3. Check Java:**
-
-```powershell
-java -version
-```
-
-**Check:** a line containing `21`. **Stuck?** If Java is missing and you ran `setup.bat` in lesson 01, use that copy (change `C:\obs`):
-
-```powershell
-$env:JAVA_HOME = "C:\obs\Code\demo\tools\jdk"
-$env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
-```
-
-These two settings last until you close the window.
-
-### Files to copy or create, in order
-
-| # | File | Copy or new | Why |
-|---|---|---|---|
-| 1 | `mvnw.cmd`, `mvnw`, `.mvn\` | **copy** | Maven wrapper: builds Java without installing Maven |
-| 2 | `.gitignore` | **copy** | Keeps built files out of Git |
-| 3 | `order-service\pom.xml` | **new** | The libraries the service needs |
-| 4 | `order-service\src\main\resources\application.properties` | **new** | Name, port, database |
-| 5 | `order-service\src\main\resources\schema.sql`, `data.sql` | **new** | Tables and dummy data |
-| 6 | `...\java\demo\shop\OrderServiceApplication.java` | **new** | The start of the program |
-| 7 | `...\java\demo\shop\ShopController.java` | **new** | The endpoints |
-
-## 5. Step by step
-
-### Step 1. Copy the build wrapper
-
-**Run:**
-
-```powershell
+$REF = "$env:COURSE\reference\lesson-02"
 Copy-Item "$REF\mvnw.cmd", "$REF\mvnw", "$REF\.gitignore" .
 Copy-Item -Recurse "$REF\.mvn" .
 .\mvnw.cmd -v
 ```
 
-**Check:** the first line starts with `Apache Maven 3.9.16`, and a later line says `Java version: 21`. The first run downloads Maven.
+**Expected result:** `Apache Maven 3.9.16` and `Java version: 21`. The first run downloads Maven.
+**If it fails:** `JAVA_HOME` error: see Prerequisites.
 
-### Step 2. The libraries
-
-**Do:** create the folders, then the file.
+### Step 2. Define the libraries
 
 ```powershell
 New-Item -ItemType Directory -Force order-service\src\main\java\demo\shop, order-service\src\main\resources
@@ -92,38 +62,72 @@ New-Item -ItemType Directory -Force order-service\src\main\java\demo\shop, order
 
 {{file:lesson-02:order-service/pom.xml}}
 
-**Why:** the parent fixes all library versions. `webmvc` answers web requests, `restclient` calls other services (used in lesson 04), `jdbc` and `h2` give the database.
-**Change for your project:** `groupId`, `artifactId`.
+| Library | Purpose |
+|---|---|
+| `webmvc` | Handles web requests |
+| `restclient` | Calls other services (lesson 04) |
+| `jdbc`, `h2` | In-memory database |
 
-### Step 3. The settings
+**Run:**
+
+```powershell
+.\mvnw.cmd -q -f order-service\pom.xml validate
+```
+
+**Expected result:** no output.
+**If it fails:** `Non-parseable POM`: copy the whole file again.
+
+### Step 3. Add the settings
 
 {{file:lesson-02:order-service/src/main/resources/application.properties}}
 
-**Why:** the name appears later in dashboards and traces. `127.0.0.1` means only your laptop can call it.
-**Change for your project:** the name and port.
+**Run:**
 
-### Step 4. Tables and dummy data
+```powershell
+Select-String server.port order-service\src\main\resources\application.properties
+```
+
+**Expected result:** a line with `server.port=8081`.
+
+### Step 4. Add the tables and sample data
 
 {{file:lesson-02:order-service/src/main/resources/schema.sql}}
 
 {{file:lesson-02:order-service/src/main/resources/data.sql}}
 
-**Why:** Spring runs both files at start. The webcam has stock 0, so you can cause "out of stock".
+The webcam has stock `0`. It is used to test "out of stock".
 
-### Step 5. The start of the program
+**Run:**
+
+```powershell
+Get-ChildItem order-service\src\main\resources -Name
+```
+
+**Expected result:** `application.properties`, `data.sql`, `schema.sql`.
+
+### Step 5. Create the application class
 
 {{file:lesson-02:order-service/src/main/java/demo/shop/OrderServiceApplication.java}}
 
-### Step 6. The endpoints
+**Run:**
+
+```powershell
+.\mvnw.cmd -q -f order-service\pom.xml compile
+```
+
+**Expected result:** no output. The first run downloads the libraries.
+**If it fails:** check the folder names and the `package` line.
+
+### Step 6. Create the endpoints
 
 {{file:lesson-02:order-service/src/main/java/demo/shop/ShopController.java}}
 
-**Why, piece by piece:**
-
-- `@RestController`: methods answer web requests with JSON.
-- `JdbcTemplate` runs SQL. Spring gives it to the constructor.
-- `@CrossOrigin`: lets the shop page on port 8000 call this service from the browser.
-- `pay` waits 80 to 300 milliseconds, like a bank. Later you will see that wait as a bar in a trace.
+| Code | Purpose |
+|---|---|
+| `@RestController` | Methods answer web requests with JSON |
+| `JdbcTemplate` | Runs SQL statements |
+| `@CrossOrigin` | Allows the shop page on port 8000 to call this service |
+| `pay` | Waits 80 to 300 ms to simulate a bank |
 
 **Run:**
 
@@ -131,21 +135,21 @@ New-Item -ItemType Directory -Force order-service\src\main\java\demo\shop, order
 .\mvnw.cmd -q -f order-service\pom.xml -DskipTests package
 ```
 
-**Check:** no error lines, and the file `order-service\target\order-service.jar` exists. The first build takes a few minutes.
-**Stuck?** `package demo.shop does not exist` or `cannot find symbol`: check the folder names and the first line of each Java file.
+**Expected result:** no errors, and `order-service\target\order-service.jar` exists.
+**If it fails:** `cannot find symbol`: copy the whole file again.
 
-### Step 7. Run it
+### Step 7. Start the service
 
 ```powershell
 java -jar order-service\target\order-service.jar
 ```
 
-**Check:** the log ends with `Tomcat started on port 8081` and `Started OrderServiceApplication`.
-**Stuck?** `Port 8081 was already in use`: the demo is still running. Go to `Code\demo` and run `.\stop.bat`.
+**Expected result:** `Tomcat started on port 8081` and `Started OrderServiceApplication`.
+**If it fails:** `Port 8081 was already in use`: stop the demo (lesson 01, step 14). If you used `start.bat`, run `.\stop.bat` in `Code\demo`.
 
-### Step 8. Call it
+### Step 8. Call the service
 
-Open a **second** PowerShell window. Use `curl.exe`, not `curl`.
+In a second terminal:
 
 ```powershell
 curl.exe -s http://127.0.0.1:8081/orders/1
@@ -154,7 +158,7 @@ curl.exe -s http://127.0.0.1:8081/wallet
 curl.exe -s -X POST "http://127.0.0.1:8081/checkout?item=keyboard"
 ```
 
-**Check** (the order of the fields may differ):
+**Expected result** (field order may differ):
 
 ```text
 {"ID":1,"ITEM":"keyboard","STATUS":"SHIPPED"}
@@ -163,7 +167,7 @@ curl.exe -s -X POST "http://127.0.0.1:8081/checkout?item=keyboard"
 {"status":"PLACED","item":"keyboard"}
 ```
 
-Now cause each failure:
+### Step 9. Test the failures
 
 ```powershell
 curl.exe -s -o NUL -w "%{http_code}`n" http://127.0.0.1:8081/orders/99
@@ -171,48 +175,35 @@ curl.exe -s -o NUL -w "%{http_code}`n" -X POST "http://127.0.0.1:8081/checkout?i
 curl.exe -s -o NUL -w "%{http_code}`n" -X POST "http://127.0.0.1:8081/checkout?item=mouse&fail=true"
 ```
 
-**Check:** `404`, `409`, `402`. Stop the service with **Ctrl+C** in the first window.
+**Expected result:**
 
-## 6. Common mistakes
-
-| Mistake | Symptom |
+| Output | Meaning |
 |---|---|
-| Java file in the wrong folder | `cannot find symbol` |
-| `curl` in place of `curl.exe` | A PowerShell error about parameters |
-| No quotes around an address with `&` | PowerShell error: the ampersand is not allowed |
-| Demo still running | `Port 8081 was already in use` |
+| `404` | Order not found |
+| `409` | Out of stock |
+| `402` | Payment failed |
 
-## 7. Production issues and design notes
+Press **Ctrl+C** in the first terminal to stop the service.
 
-- Data in memory is lost at restart. Real services use a real database.
-- There is no sign-in here. A real service must have it.
+## Verify
 
-## 8. Architect lens
+- [ ] The build finishes without errors
+- [ ] The four calls in step 8 return data
+- [ ] Step 9 returns `404`, `409`, `402`
 
-Nothing here knows about monitoring. In lessons 06 and 10 you will add it with a few lines and two libraries. If monitoring needed large changes to business code, people would not add it.
+To compare a file with the reference:
 
-**Exercise (10 min).** Add a `GET /products/count` endpoint that returns the number of products. Which line of SQL did you write?
+```powershell
+fc.exe order-service\pom.xml "$env:COURSE\reference\lesson-02\order-service\pom.xml"
+```
 
-## 9. Self-check quiz
+`no differences encountered` means they match.
 
-1. Why does a webcam checkout give 409?
-2. What does the Maven wrapper save you from?
-3. Why `127.0.0.1` in the settings?
+## Adapt to your project
 
-<details><summary>Answers</summary>
+| Value | Where |
+|---|---|
+| `groupId`, `artifactId` | `pom.xml` |
+| Service name and port | `application.properties` |
 
-1. Its stock is 0.
-2. Installing Maven.
-3. Only your own laptop can call the service.
-
-</details>
-
-## 10. Interview Q&A
-
-- **"Would you add monitoring from the first day?"** At work, yes. Here it comes second so you can see exactly what it adds.
-
-## 11. Recap
-
-A plain service on 8081 with five endpoints and three clear failures.
-
-**Next:** lesson 03 writes the AI assistant in Python. It will call these endpoints.
+**Next:** 03. Build the AI assistant (coming).

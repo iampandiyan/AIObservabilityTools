@@ -1,54 +1,34 @@
-# AI Observability: a code-first course for beginners
+# AI Observability: Prometheus, Tempo and Grafana
 
-You build a small shop with an AI assistant, then connect it to **Prometheus** (numbers), **Tempo** (traces) and **Grafana** (screens). You type the code and run it yourself.
+Build a small shop application with an AI assistant, then connect it to Prometheus (metrics), Tempo (traces) and Grafana (dashboards).
 
-## 1. Rules of this course
+## Requirements
 
-- **You do it.** The lesson gives instructions; you create the files and run the commands.
-- **No Docker, no paid key.** The AI model is pretend. The data is dummy. The measurements are real.
-- **Windows only.**
-- **No mystery files.** Every script is explained.
+- Windows 10 or 11, 64-bit
+- About 4 GB of free disk space
+- Internet connection
+- Basic reading of Java and Python code
 
-## 2. Folders
+The AI model is simulated and the data is sample data. No Docker and no API key are needed.
 
-```text
-Code\demo\               the finished app (lesson 01 runs it)
-Code\reference\lesson-NN working code at the END of lesson NN
-Tutorial\                the lessons: README.md, index.html, images
-C:\obs-handson           YOUR folder. You create it in lesson 02.
-```
+## Folders
 
-## 3. Roles used in the lessons
-
-| Role | Owns |
+| Folder | Content |
 |---|---|
-| Course Architect | The whole picture |
-| Java Engineer | The order service |
-| Python AI Engineer | The assistant |
-| Observability Engineer | Prometheus, Tempo, Grafana and the code that links them |
-| DevOps | Running, stopping and scripts |
+| `Code\demo` | The completed application |
+| `Code\reference\lesson-NN` | The expected project at the end of lesson NN |
+| `Tutorial` | The lessons |
+| `C:\obs-handson` | Your project. You create it in lesson 02 |
 
-## 4. Roadmap
+## Lessons
 
-| Part | Lesson | You end with | Status |
+| Part | Lesson | Result | Status |
 |---|---|---|---|
-| 0 Start | 00 Set up by hand | Tools installed | coming |
-| | [01 The demo app](part0-start/01-the-demo-app/index.html) | You understand the whole | ready |
-| 1 Build | [02 Order service (Java)](part1-build-the-app/02-order-service/index.html) | It answers on 8081 | ready |
-| | 03 AI assistant (Python), 04 Queue and worker | The app without monitoring | coming |
-| 2 Metrics | 05 Prometheus, 06 Java, 07 Python, 08 PromQL | Your own numbers | coming |
-| 3 Traces | 09 Tempo, 10 Java, 11 Python, 12 Queue, 13 TraceQL | Your own traces | coming |
-| 4 Use it | 14 Dashboards, 15 Alerts, 16 Fault finding, 17 Production, 18 Your project | It works on your project | coming |
-
-## 5. How a lesson works
-
-1. Read sections 1 to 3: what and why, with diagrams.
-2. Section 4 prepares your folder and lists the files: **copy**, **new** or **change**.
-3. Section 5: each step says **Do**, shows the **whole file**, then **Why**, **Run**, **Check** and **Stuck?**
-4. If something does not match, compare your file with the reference:
-
-```powershell
-fc.exe order-service\pom.xml "$REF\order-service\pom.xml"
-```
-
-`FC: no differences encountered` means they are the same.
+| Start | 00 Manual installation | Tools installed | Coming |
+| | [01 Run the demo application](part0-start/01-the-demo-app/index.html) | All six programs running | Ready |
+| Build | [02 Build the order service](part1-build-the-app/02-order-service/index.html) | Java service on port 8081 | Ready |
+| | 03 AI assistant, 04 Queue and worker | Complete application | Coming |
+| Metrics | 05 to 08: Prometheus, Java, Python, PromQL | Your metrics | Coming |
+| Traces | 09 to 13: Tempo, Java, Python, queue, TraceQL | Your traces | Coming |
+| Operate | 14 to 18: dashboards, alerts, fault finding, production, your project | Monitoring for your project | Coming |
+| Appendix | [A. Scripts](appendix/a-scripts/index.html) | What each script does | Ready |

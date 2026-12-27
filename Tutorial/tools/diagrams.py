@@ -50,15 +50,13 @@ DIAGRAMS = {
         '<path d="M20 430H70" stroke="#7a3fc4" stroke-width="2" stroke-dasharray="7 4"/><text x="80" y="435" font-size="13">programs send traces</text>' +
         arrow("M830 370V304", "asks", 855, 342) +
         arrow("M940 395C956 300 956 180 940 80")),
-    "journey": svg(960, 250,
-        box(10, 90, 150, 70, "you", "1. Question", "Where is my order?") +
-        box(200, 90, 150, 70, "app", "2. Guardrail", "is it safe?") +
-        box(390, 90, 150, 70, "app", "3. Model", "choose a tool") +
-        box(580, 90, 170, 70, "app", "4. Tool", "ask order service") +
-        box(790, 90, 160, 70, "app", "5. Model", "write answer") +
-        arrow("M160 125H196") + arrow("M350 125H386") + arrow("M540 125H576") + arrow("M750 125H786") +
-        '<text x="480" y="40" text-anchor="middle">Each step is one bar (span) in the trace, and each one is counted.</text>'
-        '<text x="480" y="215" text-anchor="middle" fill="#5b6478">The AI model is pretend: it waits, counts tokens and returns a fixed answer.</text>'),
+    "journey": svg(960, 100,
+        box(10, 15, 150, 70, "you", "1. Question", "Where is my order?") +
+        box(200, 15, 150, 70, "app", "2. Guardrail", "is it safe?") +
+        box(390, 15, 150, 70, "app", "3. Model", "choose a tool") +
+        box(580, 15, 170, 70, "app", "4. Tool", "ask order service") +
+        box(790, 15, 160, 70, "app", "5. Model", "write answer") +
+        arrow("M160 50H196") + arrow("M350 50H386") + arrow("M540 50H576") + arrow("M750 50H786")),
     "order-service": svg(900, 300,
         box(20, 110, 170, 80, "you", "curl or browser", "HTTP request") +
         box(300, 30, 300, 240, "app", "Order service :8081", "", "GET  /orders/{id}", "GET  /products?q=", "GET  /wallet",

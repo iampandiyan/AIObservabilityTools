@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A. Scripts</title>
+<link rel="stylesheet" href="../../assets/style.css"><script src="../../assets/app.js" defer></script><script src="../../assets/play.js" defer></script></head>
+<body><nav><b>AI Observability</b><a href="../../00-README-setup-and-roadmap.html" class="">Start here</a><a href="../../part0-start/01-the-demo-app/index.html" class="">01. Run the demo application</a><a href="../../part1-build-the-app/02-order-service/index.html" class="">02. Build the order service</a><a href="index.html" class="here">A. Scripts</a><a class="soon">00. Manual installation (coming)</a><a class="soon">03. AI assistant (coming)</a><a class="soon">04. Queue and worker (coming)</a><a class="soon">05-08. Metrics (coming)</a><a class="soon">09-13. Traces (coming)</a><a class="soon">14-18. Operate (coming)</a></nav><main>
+<h1>Appendix A. Scripts</h1>
+<p>The scripts run the same commands as lesson 01. All are in <code>Code\demo</code>.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Runs</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>setup.bat</code></td>
+<td><code>scripts\setup.ps1</code></td>
+<td>Downloads the tools and builds the application</td>
+</tr>
+<tr>
+<td><code>start.bat</code></td>
+<td><code>scripts\start.ps1</code></td>
+<td>Starts the programs</td>
+</tr>
+<tr>
+<td><code>stop.bat</code></td>
+<td><code>scripts\stop.ps1</code></td>
+<td>Stops the programs</td>
+</tr>
+<tr>
+<td><code>check.bat</code></td>
+<td><code>scripts\check.ps1</code></td>
+<td>Shows the state of each program</td>
+</tr>
+<tr>
+<td><code>traffic.bat</code></td>
+<td><code>scripts\traffic.py</code></td>
+<td>Sends sample requests</td>
+</tr>
+</tbody>
+</table>
+<h2>Batch file syntax</h2>
+<p><strong>File:</strong> <code>start.bat</code></p>
+<pre><code class="language-bat">@echo off
+powershell -NoProfile -ExecutionPolicy Bypass -File &quot;%~dp0scripts\start.ps1&quot; %*
+if &quot;%~1&quot;==&quot;&quot; pause
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@echo off</code></td>
+<td>Do not print the commands</td>
+</tr>
+<tr>
+<td><code>-ExecutionPolicy Bypass</code></td>
+<td>Allow this script to run, this time only</td>
+</tr>
+<tr>
+<td><code>%~dp0</code></td>
+<td>The folder that contains the <code>.bat</code> file</td>
+</tr>
+<tr>
+<td><code>%*</code></td>
+<td>Pass on the words typed after the file name</td>
+</tr>
+<tr>
+<td><code>if "%~1"=="" pause</code></td>
+<td>Keep the window open after a double-click</td>
+</tr>
+</tbody>
+</table>
+<h2>setup.bat</h2>
+<p><strong>File:</strong> <code>setup.bat</code></p>
+<pre><code class="language-bat">@echo off
+powershell -NoProfile -ExecutionPolicy Bypass -File &quot;%~dp0scripts\setup.ps1&quot;
+pause
+</code></pre>
+<p><code>setup.ps1</code> does the following.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Downloads each tool listed in <code>scripts\versions.ps1</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Compares the checksum of each download</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Unzips it into <code>tools\</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Creates the Python environment <code>.venv</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Installs the Python packages</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Builds the Java service</td>
+</tr>
+</tbody>
+</table>
+<p>From <code>scripts/setup.ps1</code>, line 43:</p>
+<pre><code class="language-powershell">    &amp; $uv venv --python 3.13.18 --managed-python (Join-Path $Root '.venv')
+</code></pre>
+<p>From <code>scripts/setup.ps1</code>, line 49:</p>
+<pre><code class="language-powershell">&amp; $uv pip install --quiet --python (Join-Path $Root '.venv\Scripts\python.exe') -r (Join-Path $Root 'sample\assistant\requirements.txt')
+</code></pre>
+<p>From <code>scripts/setup.ps1</code>, line 56:</p>
+<pre><code class="language-powershell">&amp; (Join-Path $ToolsDir 'maven\bin\mvn.cmd') -q -B &quot;-Dmaven.repo.local=$ToolsDir\m2&quot; -f (Join-Path $Root 'sample\order-service\pom.xml') package
+</code></pre>
+<h2>start.bat</h2>
+<p><code>scripts\services.ps1</code> lists the programs. <code>Exe</code> and <code>Args</code> are the commands of lesson 01. <code>Ready</code> is the address used to test each one.</p>
+<p>From <code>scripts/services.ps1</code>, line 2:</p>
+<pre><code class="language-powershell">$Services = @(
+  @{ Name='tempo';      Exe='tools\tempo\tempo.exe';           Args='-config.file=config/tempo/tempo.yaml'; Ready='http://127.0.0.1:3200/ready' }
+  @{ Name='prometheus'; Exe='tools\prometheus\prometheus.exe'; Args='--config.file=config/prometheus/prometheus.yml --storage.tsdb.path=data/prometheus --storage.tsdb.retention.time=7d --web.listen-address=127.0.0.1:9090 --web.enable-lifecycle'; Ready='http://127.0.0.1:9090/-/ready' }
+  @{ Name='grafana';    Exe='tools\grafana\bin\grafana.exe';   Args='server --homepath tools/grafana --config config/grafana/grafana.ini'; Ready='http://127.0.0.1:3000/api/health' }
+  @{ Name='practice';   Exe='.venv\Scripts\python.exe';       Args='practice/meter.py'; Ready='http://127.0.0.1:8010/metrics' }
+  @{ Name='assistant';     Exe='.venv\Scripts\python.exe'; Args='sample/assistant/app.py'; Ready='http://127.0.0.1:8000/health' }
+  @{ Name='order-service'; Exe='tools\jdk\bin\java.exe';   Args='-jar sample/order-service/target/order-service.jar'; Ready='http://127.0.0.1:8081/actuator/health' }
+)
+</code></pre>
+<p><code>start.ps1</code> starts each program without a window, saves its process number in <code>.run\</code>, writes its output to <code>logs\</code>, and waits for the <code>Ready</code> address.</p>
+<p>From <code>scripts/start.ps1</code>, line 13:</p>
+<pre><code class="language-powershell">    $p = Start-Process $exe -ArgumentList $s.Args -WorkingDirectory $Root -WindowStyle Hidden -PassThru `
+        -RedirectStandardOutput &quot;$LogDir\$name.out.log&quot; -RedirectStandardError &quot;$LogDir\$name.log&quot;
+    Set-Content (Join-Path $RunDir &quot;$name.pid&quot;) $p.Id
+
+    $limit = (Get-Date).AddSeconds(90)
+    while (-not (Test-Url $s.Ready) -and -not $p.HasExited -and (Get-Date) -lt $limit) { Start-Sleep -Seconds 1 }
+    if (Test-Url $s.Ready) { Write-Host &quot;STARTED  $name&quot; }
+    else { Write-Host &quot;NOT OK   $name did not answer. Read logs\$name.log&quot; }
+</code></pre>
+<p>One program only:</p>
+<pre><code class="language-powershell">.\start.bat grafana
+</code></pre>
+<h2>stop.bat</h2>
+<p>Stops the processes recorded in <code>.run\</code>. Programs started by hand are not recorded: stop them with <strong>Ctrl+C</strong>.</p>
+<p>From <code>scripts/stop.ps1</code>, line 4:</p>
+<pre><code class="language-powershell">foreach ($s in Select-Services $args) {
+    $p = Get-OurProcess $s.Name
+    if ($p) {
+        &amp; taskkill.exe /PID $p.Id /T /F | Out-Null
+        Write-Host &quot;STOPPED  $($s.Name)&quot;
+    } else { Write-Host &quot;-        $($s.Name) was not running&quot; }
+    Remove-Item (Join-Path $RunDir &quot;$($s.Name).pid&quot;) -ErrorAction SilentlyContinue
+</code></pre>
+<h2>check.bat</h2>
+<p>Prints <code>OK</code> or <code>NOT OK</code> for each program.</p>
+<p>From <code>scripts/check.ps1</code>, line 3:</p>
+<pre><code class="language-powershell">foreach ($s in $Services) {
+    if (Test-Url $s.Ready) { Write-Host &quot;OK       $($s.Name)&quot; -ForegroundColor Green }
+    else { Write-Host &quot;NOT OK   $($s.Name): run start.bat, then read logs\$($s.Name).log&quot; -ForegroundColor Red }
+</code></pre>
+<h2>traffic.bat</h2>
+<p><strong>File:</strong> <code>traffic.bat</code></p>
+<pre><code class="language-bat">@echo off
+&quot;%~dp0.venv\Scripts\python.exe&quot; &quot;%~dp0scripts\traffic.py&quot; %*
+</code></pre>
+<p>Runs for 180 seconds. To run for 10 minutes:</p>
+<pre><code class="language-powershell">.\traffic.bat 600
+</code></pre>
+</main></body></html>

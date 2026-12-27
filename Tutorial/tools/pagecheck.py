@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 
 TUTORIAL = Path(__file__).resolve().parent.parent
 OUT = sys.argv[1] if len(sys.argv) > 1 else None
-pages = sorted(TUTORIAL.glob("*.html")) + sorted(TUTORIAL.glob("part*/*/index.html"))
+pages = sorted(TUTORIAL.glob("*.html")) + sorted(TUTORIAL.glob("part*/*/index.html")) + sorted(TUTORIAL.glob("appendix/*/index.html"))
 
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="msedge")

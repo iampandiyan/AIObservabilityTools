@@ -25,11 +25,16 @@ SRC = TUTORIAL / "tools" / "src"
 # source name -> (folder, menu title)
 LESSONS = {
     "00-roadmap": (".", "Start here"),
-    "01-demo-app": ("part0-start/01-the-demo-app", "01. The demo app"),
-    "02-order-service": ("part1-build-the-app/02-order-service", "02. The order service (Java)"),
+    "01-demo-app": ("part0-start/01-the-demo-app", "01. Run the demo application"),
+    "02-order-service": ("part1-build-the-app/02-order-service", "02. Build the order service"),
+    "A-scripts": ("appendix/a-scripts", "A. Scripts"),
 }
-COMING = ["00. Set up by hand", "03. AI assistant (Python)", "04. Queue and worker", "05-08. Metrics", "09-13. Traces",
-          "14-18. Dashboards, alerts, your project"]
+# Chat-style or persuasive wording that must not appear in a lesson (code blocks are not checked)
+BANNED = ["why it matters", "learned nothing", "not blind", "no mystery", "heart of the course", "now you have",
+          "you do not understand", "role hat", "architect lens", "interview", "here is what is inside",
+          "as we discussed", "you asked", "let's", "simply", " just "]
+COMING = ["00. Manual installation", "03. AI assistant", "04. Queue and worker", "05-08. Metrics", "09-13. Traces",
+          "14-18. Operate"]
 LANG = {".java": "java", ".xml": "xml", ".properties": "properties", ".sql": "sql", ".ps1": "powershell",
         ".bat": "bat", ".yml": "yaml", ".yaml": "yaml", ".ini": "ini", ".py": "python"}
 
@@ -86,6 +91,10 @@ def build(page):
         text = (SRC / f"{key}.src.md").read_text(encoding="utf-8")
         text = re.sub(r"\{\{file:([\w-]+):(.+?)\}\}", whole_file, text)
         text = re.sub(r"\{\{lines:([\w-]+):(.+?)\}\}", some_lines, text)
+        prose = re.sub(r"```.*?```", "", text, flags=re.S).lower()
+        found = [word for word in BANNED if word in prose]
+        if found:
+            raise SystemExit(f"{key}: remove this wording: {found}")
         folder = TUTORIAL / folder_name
         folder.mkdir(parents=True, exist_ok=True)
         pictures(text, folder, page)

@@ -2,116 +2,103 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Start here</title>
 <link rel="stylesheet" href="assets/style.css"><script src="assets/app.js" defer></script><script src="assets/play.js" defer></script></head>
-<body><nav><b>AI Observability</b><a href="00-README-setup-and-roadmap.html" class="here">Start here</a><a href="part0-start/01-the-demo-app/index.html" class="">01. The demo app</a><a href="part1-build-the-app/02-order-service/index.html" class="">02. The order service (Java)</a><a class="soon">00. Set up by hand (coming)</a><a class="soon">03. AI assistant (Python) (coming)</a><a class="soon">04. Queue and worker (coming)</a><a class="soon">05-08. Metrics (coming)</a><a class="soon">09-13. Traces (coming)</a><a class="soon">14-18. Dashboards, alerts, your project (coming)</a></nav><main>
-<h1>AI Observability: a code-first course for beginners</h1>
-<p>You build a small shop with an AI assistant, then connect it to <strong>Prometheus</strong> (numbers), <strong>Tempo</strong> (traces) and <strong>Grafana</strong> (screens). You type the code and run it yourself.</p>
-<h2>1. Rules of this course</h2>
+<body><nav><b>AI Observability</b><a href="00-README-setup-and-roadmap.html" class="here">Start here</a><a href="part0-start/01-the-demo-app/index.html" class="">01. Run the demo application</a><a href="part1-build-the-app/02-order-service/index.html" class="">02. Build the order service</a><a href="appendix/a-scripts/index.html" class="">A. Scripts</a><a class="soon">00. Manual installation (coming)</a><a class="soon">03. AI assistant (coming)</a><a class="soon">04. Queue and worker (coming)</a><a class="soon">05-08. Metrics (coming)</a><a class="soon">09-13. Traces (coming)</a><a class="soon">14-18. Operate (coming)</a></nav><main>
+<h1>AI Observability: Prometheus, Tempo and Grafana</h1>
+<p>Build a small shop application with an AI assistant, then connect it to Prometheus (metrics), Tempo (traces) and Grafana (dashboards).</p>
+<h2>Requirements</h2>
 <ul>
-<li><strong>You do it.</strong> The lesson gives instructions; you create the files and run the commands.</li>
-<li><strong>No Docker, no paid key.</strong> The AI model is pretend. The data is dummy. The measurements are real.</li>
-<li><strong>Windows only.</strong></li>
-<li><strong>No mystery files.</strong> Every script is explained.</li>
+<li>Windows 10 or 11, 64-bit</li>
+<li>About 4 GB of free disk space</li>
+<li>Internet connection</li>
+<li>Basic reading of Java and Python code</li>
 </ul>
-<h2>2. Folders</h2>
-<pre><code class="language-text">Code\demo\               the finished app (lesson 01 runs it)
-Code\reference\lesson-NN working code at the END of lesson NN
-Tutorial\                the lessons: README.md, index.html, images
-C:\obs-handson           YOUR folder. You create it in lesson 02.
-</code></pre>
-<h2>3. Roles used in the lessons</h2>
+<p>The AI model is simulated and the data is sample data. No Docker and no API key are needed.</p>
+<h2>Folders</h2>
 <table>
 <thead>
 <tr>
-<th>Role</th>
-<th>Owns</th>
+<th>Folder</th>
+<th>Content</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Course Architect</td>
-<td>The whole picture</td>
+<td><code>Code\demo</code></td>
+<td>The completed application</td>
 </tr>
 <tr>
-<td>Java Engineer</td>
-<td>The order service</td>
+<td><code>Code\reference\lesson-NN</code></td>
+<td>The expected project at the end of lesson NN</td>
 </tr>
 <tr>
-<td>Python AI Engineer</td>
-<td>The assistant</td>
+<td><code>Tutorial</code></td>
+<td>The lessons</td>
 </tr>
 <tr>
-<td>Observability Engineer</td>
-<td>Prometheus, Tempo, Grafana and the code that links them</td>
-</tr>
-<tr>
-<td>DevOps</td>
-<td>Running, stopping and scripts</td>
+<td><code>C:\obs-handson</code></td>
+<td>Your project. You create it in lesson 02</td>
 </tr>
 </tbody>
 </table>
-<h2>4. Roadmap</h2>
+<h2>Lessons</h2>
 <table>
 <thead>
 <tr>
 <th>Part</th>
 <th>Lesson</th>
-<th>You end with</th>
+<th>Result</th>
 <th>Status</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>0 Start</td>
-<td>00 Set up by hand</td>
+<td>Start</td>
+<td>00 Manual installation</td>
 <td>Tools installed</td>
-<td>coming</td>
+<td>Coming</td>
 </tr>
 <tr>
 <td></td>
-<td><a href="part0-start/01-the-demo-app/index.html">01 The demo app</a></td>
-<td>You understand the whole</td>
-<td>ready</td>
+<td><a href="part0-start/01-the-demo-app/index.html">01 Run the demo application</a></td>
+<td>All six programs running</td>
+<td>Ready</td>
 </tr>
 <tr>
-<td>1 Build</td>
-<td><a href="part1-build-the-app/02-order-service/index.html">02 Order service (Java)</a></td>
-<td>It answers on 8081</td>
-<td>ready</td>
+<td>Build</td>
+<td><a href="part1-build-the-app/02-order-service/index.html">02 Build the order service</a></td>
+<td>Java service on port 8081</td>
+<td>Ready</td>
 </tr>
 <tr>
 <td></td>
-<td>03 AI assistant (Python), 04 Queue and worker</td>
-<td>The app without monitoring</td>
-<td>coming</td>
+<td>03 AI assistant, 04 Queue and worker</td>
+<td>Complete application</td>
+<td>Coming</td>
 </tr>
 <tr>
-<td>2 Metrics</td>
-<td>05 Prometheus, 06 Java, 07 Python, 08 PromQL</td>
-<td>Your own numbers</td>
-<td>coming</td>
+<td>Metrics</td>
+<td>05 to 08: Prometheus, Java, Python, PromQL</td>
+<td>Your metrics</td>
+<td>Coming</td>
 </tr>
 <tr>
-<td>3 Traces</td>
-<td>09 Tempo, 10 Java, 11 Python, 12 Queue, 13 TraceQL</td>
-<td>Your own traces</td>
-<td>coming</td>
+<td>Traces</td>
+<td>09 to 13: Tempo, Java, Python, queue, TraceQL</td>
+<td>Your traces</td>
+<td>Coming</td>
 </tr>
 <tr>
-<td>4 Use it</td>
-<td>14 Dashboards, 15 Alerts, 16 Fault finding, 17 Production, 18 Your project</td>
-<td>It works on your project</td>
-<td>coming</td>
+<td>Operate</td>
+<td>14 to 18: dashboards, alerts, fault finding, production, your project</td>
+<td>Monitoring for your project</td>
+<td>Coming</td>
+</tr>
+<tr>
+<td>Appendix</td>
+<td><a href="appendix/a-scripts/index.html">A. Scripts</a></td>
+<td>What each script does</td>
+<td>Ready</td>
 </tr>
 </tbody>
 </table>
-<h2>5. How a lesson works</h2>
-<ol>
-<li>Read sections 1 to 3: what and why, with diagrams.</li>
-<li>Section 4 prepares your folder and lists the files: <strong>copy</strong>, <strong>new</strong> or <strong>change</strong>.</li>
-<li>Section 5: each step says <strong>Do</strong>, shows the <strong>whole file</strong>, then <strong>Why</strong>, <strong>Run</strong>, <strong>Check</strong> and <strong>Stuck?</strong></li>
-<li>If something does not match, compare your file with the reference:</li>
-</ol>
-<pre><code class="language-powershell">fc.exe order-service\pom.xml &quot;$REF\order-service\pom.xml&quot;
-</code></pre>
-<p><code>FC: no differences encountered</code> means they are the same.</p>
 </main></body></html>

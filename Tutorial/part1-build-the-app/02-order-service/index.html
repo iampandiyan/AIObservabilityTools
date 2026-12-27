@@ -1,125 +1,100 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>02. The order service (Java)</title>
+<title>02. Build the order service</title>
 <link rel="stylesheet" href="../../assets/style.css"><script src="../../assets/app.js" defer></script><script src="../../assets/play.js" defer></script></head>
-<body><nav><b>AI Observability</b><a href="../../00-README-setup-and-roadmap.html" class="">Start here</a><a href="../../part0-start/01-the-demo-app/index.html" class="">01. The demo app</a><a href="index.html" class="here">02. The order service (Java)</a><a class="soon">00. Set up by hand (coming)</a><a class="soon">03. AI assistant (Python) (coming)</a><a class="soon">04. Queue and worker (coming)</a><a class="soon">05-08. Metrics (coming)</a><a class="soon">09-13. Traces (coming)</a><a class="soon">14-18. Dashboards, alerts, your project (coming)</a></nav><main>
-<h1>02. The order service: a normal API with no monitoring</h1>
-<p><strong>Role hat: Java Engineer.</strong> Work in your own folder. The reference solution is in <code>Code\reference\lesson-02</code>. Open it only when you are stuck.</p>
-<p><strong>End state of this lesson:</strong> one Spring Boot service on port 8081, with an in-memory database and dummy data. <strong>No Prometheus, no Tempo, no Grafana yet.</strong></p>
-<h2>1. Goal and time box</h2>
-<p><strong>60 minutes</strong> (35 typing, 25 running and reading). After this lesson you can:</p>
-<ul>
-<li>Build a Spring Boot service from an empty folder.</li>
-<li>Run it and call it with <code>curl.exe</code>.</li>
-<li>Cause each failure on purpose (404, 409, 402). Later you will watch these in the tools.</li>
-</ul>
-<h2>2. Why it matters</h2>
-<p>You will add monitoring to an application that already works. That is what happens at work. Building it plain first shows you exactly which lines monitoring adds.</p>
-<h2>3. Concepts explained</h2>
-<p><img alt="The order service" src="images/order-service.png" /></p>
+<body><nav><b>AI Observability</b><a href="../../00-README-setup-and-roadmap.html" class="">Start here</a><a href="../../part0-start/01-the-demo-app/index.html" class="">01. Run the demo application</a><a href="index.html" class="here">02. Build the order service</a><a href="../../appendix/a-scripts/index.html" class="">A. Scripts</a><a class="soon">00. Manual installation (coming)</a><a class="soon">03. AI assistant (coming)</a><a class="soon">04. Queue and worker (coming)</a><a class="soon">05-08. Metrics (coming)</a><a class="soon">09-13. Traces (coming)</a><a class="soon">14-18. Operate (coming)</a></nav><main>
+<h1>02. Build the order service</h1>
+<p><strong>Objective:</strong> build a Java service on port 8081 with an in-memory database and sample data. Monitoring is added in later lessons.</p>
+<p><img alt="Order service" src="images/order-service.png" /></p>
+<h2>Prerequisites</h2>
 <table>
 <thead>
 <tr>
-<th>Word</th>
-<th>Meaning</th>
+<th>Item</th>
+<th>Requirement</th>
+<th>Check</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Endpoint</td>
-<td>An address the service answers, such as <code>GET /wallet</code></td>
+<td>Java</td>
+<td>Version 21</td>
+<td><code>java -version</code></td>
 </tr>
 <tr>
-<td>H2</td>
-<td>A database that lives in the program's memory and starts empty each time</td>
+<td>Project location</td>
+<td><code>COURSE</code> set (lesson 01, step 1)</td>
+<td><code>echo $env:COURSE</code></td>
 </tr>
 <tr>
-<td>Status code</td>
-<td>200 worked, 404 not found, 409 not possible now, 402 payment failed</td>
+<td>Port 8081</td>
+<td>Not in use</td>
+<td>The demo from lesson 01 is stopped</td>
 </tr>
 </tbody>
 </table>
-<h2>4. Setup steps</h2>
-<p><strong>1. Create your folder</strong> and open PowerShell in it:</p>
-<pre><code class="language-powershell">New-Item -ItemType Directory -Force C:\obs-handson
-cd C:\obs-handson
-</code></pre>
-<p><strong>2. Say where the course is.</strong> <strong>Change</strong> the path to where the project is on your laptop:</p>
-<pre><code class="language-powershell">$REF = &quot;C:\obs\Code\reference\lesson-02&quot;
-</code></pre>
-<p><strong>3. Check Java:</strong></p>
-<pre><code class="language-powershell">java -version
-</code></pre>
-<p><strong>Check:</strong> a line containing <code>21</code>. <strong>Stuck?</strong> If Java is missing and you ran <code>setup.bat</code> in lesson 01, use that copy (change <code>C:\obs</code>):</p>
-<pre><code class="language-powershell">$env:JAVA_HOME = &quot;C:\obs\Code\demo\tools\jdk&quot;
+<p>If <code>java -version</code> fails and you completed lesson 01, run these in your terminal:</p>
+<pre><code class="language-powershell">$env:JAVA_HOME = &quot;$env:COURSE\demo\tools\jdk&quot;
 $env:PATH = &quot;$env:JAVA_HOME\bin;$env:PATH&quot;
 </code></pre>
-<p>These two settings last until you close the window.</p>
-<h3>Files to copy or create, in order</h3>
+<p><strong>To create a file</strong>, run <code>notepad</code> with the file path, answer <strong>Yes</strong>, paste the code and save:</p>
+<pre><code class="language-powershell">notepad order-service\pom.xml
+</code></pre>
+<h2>Files</h2>
 <table>
 <thead>
 <tr>
-<th>#</th>
+<th>Step</th>
 <th>File</th>
-<th>Copy or new</th>
-<th>Why</th>
+<th>Action</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>1</td>
-<td><code>mvnw.cmd</code>, <code>mvnw</code>, <code>.mvn\</code></td>
-<td><strong>copy</strong></td>
-<td>Maven wrapper: builds Java without installing Maven</td>
+<td><code>mvnw.cmd</code>, <code>mvnw</code>, <code>.mvn\</code>, <code>.gitignore</code></td>
+<td>Copy</td>
 </tr>
 <tr>
 <td>2</td>
-<td><code>.gitignore</code></td>
-<td><strong>copy</strong></td>
-<td>Keeps built files out of Git</td>
+<td><code>order-service\pom.xml</code></td>
+<td>Create</td>
 </tr>
 <tr>
 <td>3</td>
-<td><code>order-service\pom.xml</code></td>
-<td><strong>new</strong></td>
-<td>The libraries the service needs</td>
+<td><code>application.properties</code></td>
+<td>Create</td>
 </tr>
 <tr>
 <td>4</td>
-<td><code>order-service\src\main\resources\application.properties</code></td>
-<td><strong>new</strong></td>
-<td>Name, port, database</td>
+<td><code>schema.sql</code>, <code>data.sql</code></td>
+<td>Create</td>
 </tr>
 <tr>
 <td>5</td>
-<td><code>order-service\src\main\resources\schema.sql</code>, <code>data.sql</code></td>
-<td><strong>new</strong></td>
-<td>Tables and dummy data</td>
+<td><code>OrderServiceApplication.java</code></td>
+<td>Create</td>
 </tr>
 <tr>
 <td>6</td>
-<td><code>...\java\demo\shop\OrderServiceApplication.java</code></td>
-<td><strong>new</strong></td>
-<td>The start of the program</td>
-</tr>
-<tr>
-<td>7</td>
-<td><code>...\java\demo\shop\ShopController.java</code></td>
-<td><strong>new</strong></td>
-<td>The endpoints</td>
+<td><code>ShopController.java</code></td>
+<td>Create</td>
 </tr>
 </tbody>
 </table>
-<h2>5. Step by step</h2>
-<h3>Step 1. Copy the build wrapper</h3>
-<p><strong>Run:</strong></p>
-<pre><code class="language-powershell">Copy-Item &quot;$REF\mvnw.cmd&quot;, &quot;$REF\mvnw&quot;, &quot;$REF\.gitignore&quot; .
+<h2>Steps</h2>
+<h3>Step 1. Create the project folder and copy the build tool</h3>
+<p>The Maven wrapper (<code>mvnw</code>) builds Java projects without installing Maven.</p>
+<pre><code class="language-powershell">New-Item -ItemType Directory -Force C:\obs-handson
+cd C:\obs-handson
+$REF = &quot;$env:COURSE\reference\lesson-02&quot;
+Copy-Item &quot;$REF\mvnw.cmd&quot;, &quot;$REF\mvnw&quot;, &quot;$REF\.gitignore&quot; .
 Copy-Item -Recurse &quot;$REF\.mvn&quot; .
 .\mvnw.cmd -v
 </code></pre>
-<p><strong>Check:</strong> the first line starts with <code>Apache Maven 3.9.16</code>, and a later line says <code>Java version: 21</code>. The first run downloads Maven.</p>
-<h3>Step 2. The libraries</h3>
-<p><strong>Do:</strong> create the folders, then the file.</p>
+<p><strong>Expected result:</strong> <code>Apache Maven 3.9.16</code> and <code>Java version: 21</code>. The first run downloads Maven.
+<strong>If it fails:</strong> <code>JAVA_HOME</code> error: see Prerequisites.</p>
+<h3>Step 2. Define the libraries</h3>
 <pre><code class="language-powershell">New-Item -ItemType Directory -Force order-service\src\main\java\demo\shop, order-service\src\main\resources
 </code></pre>
 <p><strong>File:</strong> <code>order-service/pom.xml</code></p>
@@ -149,9 +124,34 @@ Copy-Item -Recurse &quot;$REF\.mvn&quot; .
   &lt;/build&gt;
 &lt;/project&gt;
 </code></pre>
-<p><strong>Why:</strong> the parent fixes all library versions. <code>webmvc</code> answers web requests, <code>restclient</code> calls other services (used in lesson 04), <code>jdbc</code> and <code>h2</code> give the database.
-<strong>Change for your project:</strong> <code>groupId</code>, <code>artifactId</code>.</p>
-<h3>Step 3. The settings</h3>
+<table>
+<thead>
+<tr>
+<th>Library</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>webmvc</code></td>
+<td>Handles web requests</td>
+</tr>
+<tr>
+<td><code>restclient</code></td>
+<td>Calls other services (lesson 04)</td>
+</tr>
+<tr>
+<td><code>jdbc</code>, <code>h2</code></td>
+<td>In-memory database</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Run:</strong></p>
+<pre><code class="language-powershell">.\mvnw.cmd -q -f order-service\pom.xml validate
+</code></pre>
+<p><strong>Expected result:</strong> no output.
+<strong>If it fails:</strong> <code>Non-parseable POM</code>: copy the whole file again.</p>
+<h3>Step 3. Add the settings</h3>
 <p><strong>File:</strong> <code>order-service/src/main/resources/application.properties</code></p>
 <pre><code class="language-properties">spring.application.name=order-service
 server.port=8081
@@ -160,9 +160,11 @@ server.address=127.0.0.1
 # Database inside the program. It starts empty each time.
 spring.datasource.url=jdbc:h2:mem:shop
 </code></pre>
-<p><strong>Why:</strong> the name appears later in dashboards and traces. <code>127.0.0.1</code> means only your laptop can call it.
-<strong>Change for your project:</strong> the name and port.</p>
-<h3>Step 4. Tables and dummy data</h3>
+<p><strong>Run:</strong></p>
+<pre><code class="language-powershell">Select-String server.port order-service\src\main\resources\application.properties
+</code></pre>
+<p><strong>Expected result:</strong> a line with <code>server.port=8081</code>.</p>
+<h3>Step 4. Add the tables and sample data</h3>
 <p><strong>File:</strong> <code>order-service/src/main/resources/schema.sql</code></p>
 <pre><code class="language-sql">create table product (name varchar(40) primary key, price int, stock int);
 create table orders (id int auto_increment primary key, item varchar(40), status varchar(20));
@@ -171,8 +173,12 @@ create table orders (id int auto_increment primary key, item varchar(40), status
 <pre><code class="language-sql">insert into product values ('keyboard', 1500, 1000000), ('mouse', 700, 1000000), ('headphones', 2500, 1000000), ('webcam', 3000, 0);
 insert into orders(item, status) values ('keyboard', 'SHIPPED'), ('mouse', 'DELIVERED');
 </code></pre>
-<p><strong>Why:</strong> Spring runs both files at start. The webcam has stock 0, so you can cause "out of stock".</p>
-<h3>Step 5. The start of the program</h3>
+<p>The webcam has stock <code>0</code>. It is used to test "out of stock".</p>
+<p><strong>Run:</strong></p>
+<pre><code class="language-powershell">Get-ChildItem order-service\src\main\resources -Name
+</code></pre>
+<p><strong>Expected result:</strong> <code>application.properties</code>, <code>data.sql</code>, <code>schema.sql</code>.</p>
+<h3>Step 5. Create the application class</h3>
 <p><strong>File:</strong> <code>order-service/src/main/java/demo/shop/OrderServiceApplication.java</code></p>
 <pre><code class="language-java">package demo.shop;
 
@@ -186,7 +192,12 @@ public class OrderServiceApplication {
     }
 }
 </code></pre>
-<h3>Step 6. The endpoints</h3>
+<p><strong>Run:</strong></p>
+<pre><code class="language-powershell">.\mvnw.cmd -q -f order-service\pom.xml compile
+</code></pre>
+<p><strong>Expected result:</strong> no output. The first run downloads the libraries.
+<strong>If it fails:</strong> check the folder names and the <code>package</code> line.</p>
+<h3>Step 6. Create the endpoints</h3>
 <p><strong>File:</strong> <code>order-service/src/main/java/demo/shop/ShopController.java</code></p>
 <pre><code class="language-java">package demo.shop;
 
@@ -265,96 +276,112 @@ public class ShopController {
     }
 }
 </code></pre>
-<p><strong>Why, piece by piece:</strong></p>
-<ul>
-<li><code>@RestController</code>: methods answer web requests with JSON.</li>
-<li><code>JdbcTemplate</code> runs SQL. Spring gives it to the constructor.</li>
-<li><code>@CrossOrigin</code>: lets the shop page on port 8000 call this service from the browser.</li>
-<li><code>pay</code> waits 80 to 300 milliseconds, like a bank. Later you will see that wait as a bar in a trace.</li>
-</ul>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@RestController</code></td>
+<td>Methods answer web requests with JSON</td>
+</tr>
+<tr>
+<td><code>JdbcTemplate</code></td>
+<td>Runs SQL statements</td>
+</tr>
+<tr>
+<td><code>@CrossOrigin</code></td>
+<td>Allows the shop page on port 8000 to call this service</td>
+</tr>
+<tr>
+<td><code>pay</code></td>
+<td>Waits 80 to 300 ms to simulate a bank</td>
+</tr>
+</tbody>
+</table>
 <p><strong>Run:</strong></p>
 <pre><code class="language-powershell">.\mvnw.cmd -q -f order-service\pom.xml -DskipTests package
 </code></pre>
-<p><strong>Check:</strong> no error lines, and the file <code>order-service\target\order-service.jar</code> exists. The first build takes a few minutes.
-<strong>Stuck?</strong> <code>package demo.shop does not exist</code> or <code>cannot find symbol</code>: check the folder names and the first line of each Java file.</p>
-<h3>Step 7. Run it</h3>
+<p><strong>Expected result:</strong> no errors, and <code>order-service\target\order-service.jar</code> exists.
+<strong>If it fails:</strong> <code>cannot find symbol</code>: copy the whole file again.</p>
+<h3>Step 7. Start the service</h3>
 <pre><code class="language-powershell">java -jar order-service\target\order-service.jar
 </code></pre>
-<p><strong>Check:</strong> the log ends with <code>Tomcat started on port 8081</code> and <code>Started OrderServiceApplication</code>.
-<strong>Stuck?</strong> <code>Port 8081 was already in use</code>: the demo is still running. Go to <code>Code\demo</code> and run <code>.\stop.bat</code>.</p>
-<h3>Step 8. Call it</h3>
-<p>Open a <strong>second</strong> PowerShell window. Use <code>curl.exe</code>, not <code>curl</code>.</p>
+<p><strong>Expected result:</strong> <code>Tomcat started on port 8081</code> and <code>Started OrderServiceApplication</code>.
+<strong>If it fails:</strong> <code>Port 8081 was already in use</code>: stop the demo (lesson 01, step 14). If you used <code>start.bat</code>, run <code>.\stop.bat</code> in <code>Code\demo</code>.</p>
+<h3>Step 8. Call the service</h3>
+<p>In a second terminal:</p>
 <pre><code class="language-powershell">curl.exe -s http://127.0.0.1:8081/orders/1
 curl.exe -s &quot;http://127.0.0.1:8081/products?q=key&quot;
 curl.exe -s http://127.0.0.1:8081/wallet
 curl.exe -s -X POST &quot;http://127.0.0.1:8081/checkout?item=keyboard&quot;
 </code></pre>
-<p><strong>Check</strong> (the order of the fields may differ):</p>
+<p><strong>Expected result</strong> (field order may differ):</p>
 <pre><code class="language-text">{&quot;ID&quot;:1,&quot;ITEM&quot;:&quot;keyboard&quot;,&quot;STATUS&quot;:&quot;SHIPPED&quot;}
 [{&quot;NAME&quot;:&quot;keyboard&quot;,&quot;PRICE&quot;:1500,&quot;STOCK&quot;:1000000}]
 {&quot;balance&quot;:2400}
 {&quot;status&quot;:&quot;PLACED&quot;,&quot;item&quot;:&quot;keyboard&quot;}
 </code></pre>
-<p>Now cause each failure:</p>
+<h3>Step 9. Test the failures</h3>
 <pre><code class="language-powershell">curl.exe -s -o NUL -w &quot;%{http_code}`n&quot; http://127.0.0.1:8081/orders/99
 curl.exe -s -o NUL -w &quot;%{http_code}`n&quot; -X POST &quot;http://127.0.0.1:8081/checkout?item=webcam&quot;
 curl.exe -s -o NUL -w &quot;%{http_code}`n&quot; -X POST &quot;http://127.0.0.1:8081/checkout?item=mouse&amp;fail=true&quot;
 </code></pre>
-<p><strong>Check:</strong> <code>404</code>, <code>409</code>, <code>402</code>. Stop the service with <strong>Ctrl+C</strong> in the first window.</p>
-<h2>6. Common mistakes</h2>
+<p><strong>Expected result:</strong></p>
 <table>
 <thead>
 <tr>
-<th>Mistake</th>
-<th>Symptom</th>
+<th>Output</th>
+<th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Java file in the wrong folder</td>
-<td><code>cannot find symbol</code></td>
+<td><code>404</code></td>
+<td>Order not found</td>
 </tr>
 <tr>
-<td><code>curl</code> in place of <code>curl.exe</code></td>
-<td>A PowerShell error about parameters</td>
+<td><code>409</code></td>
+<td>Out of stock</td>
 </tr>
 <tr>
-<td>No quotes around an address with <code>&amp;</code></td>
-<td>PowerShell error: the ampersand is not allowed</td>
-</tr>
-<tr>
-<td>Demo still running</td>
-<td><code>Port 8081 was already in use</code></td>
+<td><code>402</code></td>
+<td>Payment failed</td>
 </tr>
 </tbody>
 </table>
-<h2>7. Production issues and design notes</h2>
+<p>Press <strong>Ctrl+C</strong> in the first terminal to stop the service.</p>
+<h2>Verify</h2>
 <ul>
-<li>Data in memory is lost at restart. Real services use a real database.</li>
-<li>There is no sign-in here. A real service must have it.</li>
+<li>[ ] The build finishes without errors</li>
+<li>[ ] The four calls in step 8 return data</li>
+<li>[ ] Step 9 returns <code>404</code>, <code>409</code>, <code>402</code></li>
 </ul>
-<h2>8. Architect lens</h2>
-<p>Nothing here knows about monitoring. In lessons 06 and 10 you will add it with a few lines and two libraries. If monitoring needed large changes to business code, people would not add it.</p>
-<p><strong>Exercise (10 min).</strong> Add a <code>GET /products/count</code> endpoint that returns the number of products. Which line of SQL did you write?</p>
-<h2>9. Self-check quiz</h2>
-<ol>
-<li>Why does a webcam checkout give 409?</li>
-<li>What does the Maven wrapper save you from?</li>
-<li>Why <code>127.0.0.1</code> in the settings?</li>
-</ol>
-<details><summary>Answers</summary>
-
-1. Its stock is 0.
-2. Installing Maven.
-3. Only your own laptop can call the service.
-
-</details>
-
-<h2>10. Interview Q&amp;A</h2>
-<ul>
-<li><strong>"Would you add monitoring from the first day?"</strong> At work, yes. Here it comes second so you can see exactly what it adds.</li>
-</ul>
-<h2>11. Recap</h2>
-<p>A plain service on 8081 with five endpoints and three clear failures.</p>
-<p><strong>Next:</strong> lesson 03 writes the AI assistant in Python. It will call these endpoints.</p>
+<p>To compare a file with the reference:</p>
+<pre><code class="language-powershell">fc.exe order-service\pom.xml &quot;$env:COURSE\reference\lesson-02\order-service\pom.xml&quot;
+</code></pre>
+<p><code>no differences encountered</code> means they match.</p>
+<h2>Adapt to your project</h2>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>groupId</code>, <code>artifactId</code></td>
+<td><code>pom.xml</code></td>
+</tr>
+<tr>
+<td>Service name and port</td>
+<td><code>application.properties</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Next:</strong> 03. Build the AI assistant (coming).</p>
 </main></body></html>
