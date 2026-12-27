@@ -41,3 +41,4 @@ svg text{fill:var(--text);font:14px "Segoe UI",sans-serif}
 .pager{display:flex;justify-content:space-between;margin-top:48px}
 @media (max-width:860px){nav{position:static;width:auto;border-right:0}main{margin:0;padding:16px}}
 .from{margin:14px 0 -8px;font-size:13px;color:var(--soft)}
+nav a.soon{color:var(--soft);font-size:13px}main img{background:#fff}

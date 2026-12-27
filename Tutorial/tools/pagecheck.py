@@ -4,9 +4,9 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-DOCS = Path(__file__).resolve().parent.parent / "docs"
+TUTORIAL = Path(__file__).resolve().parent.parent
 OUT = sys.argv[1] if len(sys.argv) > 1 else None
-pages = sorted(DOCS.glob("chapters/*.html")) + sorted(DOCS.glob("index.html"))
+pages = sorted(TUTORIAL.glob("*.html")) + sorted(TUTORIAL.glob("part*/*/index.html"))
 
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="msedge")
@@ -22,8 +22,9 @@ with sync_playwright() as p:
         bad = page.eval_on_selector_all("img", "a => a.filter(i => !i.naturalWidth).map(i => i.getAttribute('src'))")
         links = page.eval_on_selector_all("main a[href]", "a => a.map(x => x.getAttribute('href'))")
         missing = [h for h in links if not h.startswith(("http", "#")) and not (path.parent / h.split("#")[0]).exists()]
-        print(path.name, "OK" if not (errors or bad or missing) else f"errors={errors} pictures={bad} links={missing}")
+        name = path.relative_to(TUTORIAL).as_posix()
+        print(name, "OK" if not (errors or bad or missing) else f"errors={errors} pictures={bad} links={missing}")
         if OUT:
-            page.screenshot(path=str(Path(OUT) / (path.stem + ".png")))
+            page.screenshot(path=str(Path(OUT) / (name.replace("/", "_") + ".png")), full_page=True)
         page.close()
     browser.close()

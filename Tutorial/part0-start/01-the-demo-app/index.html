@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>01. The demo app</title>
+<link rel="stylesheet" href="../../assets/style.css"><script src="../../assets/app.js" defer></script><script src="../../assets/play.js" defer></script></head>
+<body><nav><b>AI Observability</b><a href="../../00-README-setup-and-roadmap.html" class="">Start here</a><a href="index.html" class="here">01. The demo app</a><a href="../../part1-build-the-app/02-order-service/index.html" class="">02. The order service (Java)</a><a class="soon">00. Set up by hand (coming)</a><a class="soon">03. AI assistant (Python) (coming)</a><a class="soon">04. Queue and worker (coming)</a><a class="soon">05-08. Metrics (coming)</a><a class="soon">09-13. Traces (coming)</a><a class="soon">14-18. Dashboards, alerts, your project (coming)</a></nav><main>
+<h1>01. The demo app: what runs, how it is set up, how it links to the tools</h1>
+<p><strong>Role hat: Course Architect.</strong> In this lesson you run the finished app and look inside it. From lesson 02 you build it yourself.</p>
+<p><strong>End state of this lesson:</strong> six programs running, each started by you with a typed command, one metric seen in Prometheus, one trace seen in Grafana, and no <code>.bat</code> file that you do not understand.</p>
+<h2>1. Goal and time box</h2>
+<p><strong>60 minutes</strong> (15 reading, 45 doing). After this lesson you can:</p>
+<ul>
+<li>Say what each program does, on which port, and who talks to whom.</li>
+<li>Start and stop every program without <code>start.bat</code>.</li>
+<li>Point to the exact lines that link the app to Prometheus, Tempo and Grafana.</li>
+<li>Explain what every <code>.bat</code> file does.</li>
+</ul>
+<h2>2. Why it matters</h2>
+<p>If you only double-click a file and see green words, you have learned nothing you can use at work. At work there is no <code>start.bat</code> for your project. You must know which programs exist and what each one needs.</p>
+<h2>3. Concepts explained</h2>
+<h3>The architecture</h3>
+<p><img alt="Architecture of the demo app" src="images/architecture.png" /></p>
+<table>
+<thead>
+<tr>
+<th>Program</th>
+<th>What it does</th>
+<th>Port</th>
+<th>Written in</th>
+<th>Its settings</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AI assistant</td>
+<td>Answers questions; shows the shop page</td>
+<td>8000</td>
+<td>Python</td>
+<td><code>sample/assistant/</code></td>
+</tr>
+<tr>
+<td>Order service</td>
+<td>Orders, stock, payment, review queue</td>
+<td>8081</td>
+<td>Java</td>
+<td><code>sample/order-service/src/main/resources/</code></td>
+</tr>
+<tr>
+<td>Practice meter</td>
+<td>A tiny program that only gives out numbers</td>
+<td>8010</td>
+<td>Python</td>
+<td><code>practice/meter.py</code></td>
+</tr>
+<tr>
+<td>Prometheus</td>
+<td>Visits the programs and keeps their numbers</td>
+<td>9090</td>
+<td>ready-made tool</td>
+<td><code>config/prometheus/</code></td>
+</tr>
+<tr>
+<td>Tempo</td>
+<td>Receives and keeps traces</td>
+<td>4318 (in), 3200 (out)</td>
+<td>ready-made tool</td>
+<td><code>config/tempo/tempo.yaml</code></td>
+</tr>
+<tr>
+<td>Grafana</td>
+<td>Draws dashboards, searches traces</td>
+<td>3000</td>
+<td>ready-made tool</td>
+<td><code>config/grafana/</code></td>
+</tr>
+</tbody>
+</table>
+<h3>Three words</h3>
+<ul>
+<li><strong>Metric</strong>: a number about a program, such as "questions answered".</li>
+<li><strong>Trace</strong>: the journey of one request, step by step, with times.</li>
+<li><strong>Span</strong>: one step of a trace.</li>
+</ul>
+<p>Notice the direction. <strong>Prometheus comes to your program</strong> and reads a page. <strong>Your program goes to Tempo</strong> and sends.</p>
+<h3>One question, five steps</h3>
+<p><img alt="The journey of one question" src="images/journey.png" /></p>
+<p>Click each part to see its job:</p>
+<div class="play" data-play="map"></div>
+
+<h2>4. Setup steps</h2>
+<p>You need Windows 10 or 11, about 4 GB of free disk, and internet for the first run.</p>
+<p>Open PowerShell in the folder <code>Code\demo</code>. <strong>Every command in this lesson is typed there.</strong> For example, if you put the project in <code>C:\obs</code>:</p>
+<pre><code class="language-powershell">cd C:\obs\Code\demo
+</code></pre>
+<p><strong>Change:</strong> <code>C:\obs</code> to wherever you put the project.</p>
+<h2>5. Step by step</h2>
+<h3>Step 1. Look at the folders</h3>
+<pre><code class="language-text">Code\demo
+  config\      settings of Prometheus, Tempo, Grafana
+  practice\    the practice meter
+  sample\      the assistant (Python) and the order service (Java)
+  scripts\     what the .bat files run
+  tools\       appears in step 2: the downloaded programs
+</code></pre>
+<h3>Step 2. Get the tools and build the app</h3>
+<p><strong>Run:</strong></p>
+<pre><code class="language-powershell">.\setup.bat
+</code></pre>
+<p>This is the one <code>.bat</code> you run now, because downloading six tools by hand takes a long time (lesson 00 will show that way). Here is what is inside it, so it is not blind:</p>
+<p><strong>File:</strong> <code>setup.bat</code></p>
+<pre><code class="language-bat">@echo off
+powershell -NoProfile -ExecutionPolicy Bypass -File &quot;%~dp0scripts\setup.ps1&quot;
+pause
+</code></pre>
+<p><code>@echo off</code> hides the commands. <code>%~dp0</code> means "the folder this file is in". <code>-ExecutionPolicy Bypass</code> lets Windows run the script this once. So the whole file says: run <code>scripts\setup.ps1</code>. That script does this:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>It does</th>
+<th>By hand it would be</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Downloads Prometheus, Grafana, Tempo, uv, Java, Maven into <code>tools\</code></td>
+<td>Six downloads in a browser</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Compares each file's <strong>checksum</strong> with the list in <code>scripts/versions.ps1</code></td>
+<td>Checking that the download is not damaged or changed</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Unzips each one</td>
+<td>Right-click, Extract</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Makes a Python environment in <code>.venv</code></td>
+<td><code>uv venv</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Installs the Python packages</td>
+<td><code>uv pip install -r requirements.txt</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Builds the Java service</td>
+<td><code>mvn package</code></td>
+</tr>
+</tbody>
+</table>
+<p>The three commands of rows 4 to 6 are these lines:</p>
+<p>From <code>scripts/setup.ps1</code>, line 43:</p>
+<pre><code class="language-powershell">    &amp; $uv venv --python 3.13.18 --managed-python (Join-Path $Root '.venv')
+</code></pre>
+<p>From <code>scripts/setup.ps1</code>, line 49:</p>
+<pre><code class="language-powershell">&amp; $uv pip install --quiet --python (Join-Path $Root '.venv\Scripts\python.exe') -r (Join-Path $Root 'sample\assistant\requirements.txt')
+</code></pre>
+<p>From <code>scripts/setup.ps1</code>, line 56:</p>
+<pre><code class="language-powershell">&amp; (Join-Path $ToolsDir 'maven\bin\mvn.cmd') -q -B &quot;-Dmaven.repo.local=$ToolsDir\m2&quot; -f (Join-Path $Root 'sample\order-service\pom.xml') package
+</code></pre>
+<p><strong>Check:</strong> the last line is <code>Setup finished.</code> <strong>Stuck?</strong> <em>checksum differs</em> or <em>Download failed</em>: run it again.</p>
+<h3>Step 3. Make two folders</h3>
+<p>Grafana and Tempo keep their files here and Grafana does not create its folder itself.</p>
+<p><strong>Copy and run:</strong></p>
+<pre><code class="language-powershell">New-Item -ItemType Directory -Force data\grafana, data\tempo
+</code></pre>
+<h3>Step 4. Start the six programs, one terminal each</h3>
+<p>Open a new PowerShell window (or a new terminal tab) <strong>for each command</strong>, and <code>cd</code> to <code>Code\demo</code> in it. A program keeps its window busy. To stop it, press <strong>Ctrl+C</strong> in that window.</p>
+<p><strong>4.1 Tempo</strong> (start it first, so no trace is lost)</p>
+<pre><code class="language-powershell">.\tools\tempo\tempo.exe -config.file=config/tempo/tempo.yaml
+</code></pre>
+<p><strong>Check:</strong> open <a href="http://127.0.0.1:3200/ready">http://127.0.0.1:3200/ready</a>. You should see <code>ready</code>. It may take 20 seconds.
+<strong>Change for your project:</strong> only the settings file.</p>
+<p><strong>4.2 Prometheus</strong></p>
+<pre><code class="language-powershell">.\tools\prometheus\prometheus.exe --config.file=config/prometheus/prometheus.yml --storage.tsdb.path=data/prometheus --storage.tsdb.retention.time=7d --web.listen-address=127.0.0.1:9090 --web.enable-lifecycle
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--config.file</code></td>
+<td>Which programs to visit</td>
+</tr>
+<tr>
+<td><code>--storage.tsdb.path</code></td>
+<td>Where to keep the numbers</td>
+</tr>
+<tr>
+<td><code>--storage.tsdb.retention.time</code></td>
+<td>Keep them 7 days</td>
+</tr>
+<tr>
+<td><code>--web.listen-address</code></td>
+<td>Only this laptop can open it</td>
+</tr>
+<tr>
+<td><code>--web.enable-lifecycle</code></td>
+<td>Allows reloading the settings without a restart</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Check:</strong> <a href="http://127.0.0.1:9090/targets">http://127.0.0.1:9090/targets</a>. Some targets are <strong>DOWN</strong>: those programs are not started yet.</p>
+<p><strong>4.3 Grafana</strong></p>
+<pre><code class="language-powershell">.\tools\grafana\bin\grafana.exe server --homepath tools/grafana --config config/grafana/grafana.ini
+</code></pre>
+<p><code>--homepath</code> is where Grafana is installed. <code>--config</code> is our settings file.
+<strong>Check:</strong> <a href="http://127.0.0.1:3000">http://127.0.0.1:3000</a>, sign in with <code>admin</code> / <code>admin</code>.</p>
+<p><strong>4.4 Practice meter</strong></p>
+<pre><code class="language-powershell">.\.venv\Scripts\python.exe practice\meter.py
+</code></pre>
+<p><strong>Check:</strong> <a href="http://127.0.0.1:8010/metrics">http://127.0.0.1:8010/metrics</a> shows lines of text with numbers.</p>
+<p><strong>4.5 AI assistant</strong></p>
+<pre><code class="language-powershell">.\.venv\Scripts\python.exe sample\assistant\app.py
+</code></pre>
+<p><strong>Check:</strong> <a href="http://127.0.0.1:8000">http://127.0.0.1:8000</a> shows the shop.</p>
+<p><strong>4.6 Order service</strong></p>
+<pre><code class="language-powershell">.\tools\jdk\bin\java.exe -jar sample\order-service\target\order-service.jar
+</code></pre>
+<p><strong>Check:</strong> <a href="http://127.0.0.1:8081/actuator/health">http://127.0.0.1:8081/actuator/health</a> shows <code>"status":"UP"</code>.</p>
+<p><strong>If a window shows "port already in use"</strong>, the program is already running, perhaps from <code>start.bat</code>. Run <code>.\stop.bat</code>.</p>
+<h3>Step 5. Use the app</h3>
+<p>Open <a href="http://127.0.0.1:8000">http://127.0.0.1:8000</a> and press <strong>Where is my order</strong>, <strong>Prompt injection</strong> and <strong>Model error</strong>.</p>
+<p><img alt="The sample shop" src="images/00-shop.png" /></p>
+<h3>Step 6. See the numbers</h3>
+<p><strong>Link:</strong> <a href="http://127.0.0.1:9090/query">http://127.0.0.1:9090/query</a>. Type <code>up</code> and press Execute.
+<strong>Check:</strong> every line ends with <code>1</code>. A <code>0</code> names a program that does not answer.</p>
+<p>Then type <code>assistant_questions_total</code>. <strong>Check:</strong> one line for each button you pressed.</p>
+<p><img alt="Prometheus targets" src="images/03-targets.png" /></p>
+<h3>Step 7. See one trace</h3>
+<p>In Grafana: <strong>Explore</strong>, choose <strong>Tempo</strong>, then <strong>TraceQL</strong>, type <code>{ name = "execute_tool get_order" }</code>, run, and click a trace ID. A new trace can take up to a minute to appear.</p>
+<p><img alt="One question as a trace" src="images/06-trace.png" /></p>
+<h3>Step 8. See a dashboard</h3>
+<p>In Grafana: <strong>Dashboards &gt; Sample shop &gt; Support assistant</strong>. For more lines on the graphs, open one more terminal and run:</p>
+<pre><code class="language-powershell">.\.venv\Scripts\python.exe scripts\traffic.py 180
+</code></pre>
+<p><img alt="Support assistant dashboard" src="images/09-support.png" /></p>
+<h2>How each program is linked to the tools</h2>
+<p>This is the heart of the course. Five links. Lessons 05 to 14 make you type each of them.</p>
+<h3>Link 1. The program gives out numbers</h3>
+<p>Java, two libraries:</p>
+<p>From <code>sample/order-service/pom.xml</code>, line 19:</p>
+<pre><code class="language-xml">    &lt;!-- Metrics: the /actuator/prometheus page --&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-actuator&lt;/artifactId&gt;&lt;/dependency&gt;
+    &lt;dependency&gt;&lt;groupId&gt;io.micrometer&lt;/groupId&gt;&lt;artifactId&gt;micrometer-registry-prometheus&lt;/artifactId&gt;&lt;/dependency&gt;
+</code></pre>
+<p>and the page is opened:</p>
+<p>From <code>sample/order-service/src/main/resources/application.properties</code>, line 9:</p>
+<pre><code class="language-properties">management.endpoints.web.exposure.include=health,prometheus
+</code></pre>
+<p>Python, one address:</p>
+<p>From <code>sample/assistant/app.py</code>, line 133:</p>
+<pre><code class="language-python">@app.get(&quot;/metrics&quot;)
+def metrics_page():
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+</code></pre>
+<h3>Link 2. Prometheus is told where to go</h3>
+<p>From <code>config/prometheus/prometheus.yml</code>, line 22:</p>
+<pre><code class="language-yaml">  - job_name: order-service  # Java
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: [&quot;127.0.0.1:8081&quot;]
+
+  - job_name: assistant      # Python AI assistant
+    static_configs:
+      - targets: [&quot;127.0.0.1:8000&quot;]
+</code></pre>
+<p><strong>Change for your project:</strong> the <code>job_name</code>, the host and port, and the path if it is not <code>/metrics</code>.</p>
+<h3>Link 3. The program sends traces to Tempo</h3>
+<p>From <code>sample/order-service/src/main/resources/application.properties</code>, line 15:</p>
+<pre><code class="language-properties">management.tracing.sampling.probability=1.0
+management.opentelemetry.tracing.export.otlp.endpoint=http://127.0.0.1:4318/v1/traces
+# Tempo takes traces only, so do not push metrics there
+management.otlp.metrics.export.enabled=false
+</code></pre>
+<p>From <code>sample/assistant/telemetry.py</code>, line 28:</p>
+<pre><code class="language-python">        resource=Resource.create({&quot;service.name&quot;: &quot;assistant&quot;}),          # the name you see in Grafana
+        sampler=ParentBased(TraceIdRatioBased(float(os.getenv(&quot;TRACING_SAMPLING&quot;, &quot;1.0&quot;)))),
+    )
+    endpoint = os.getenv(&quot;OTLP_TRACES_ENDPOINT&quot;, &quot;http://127.0.0.1:4318/v1/traces&quot;)
+    provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint), schedule_delay_millis=1000))
+    trace.set_tracer_provider(provider)
+</code></pre>
+<p><strong>Change for your project:</strong> the service name, and the address if Tempo is on another machine.</p>
+<h3>Link 4. Tempo listens</h3>
+<p>From <code>config/tempo/tempo.yaml</code>, line 7:</p>
+<pre><code class="language-yaml">distributor:
+  receivers:
+    otlp:
+      protocols:
+        http:
+          endpoint: 127.0.0.1:4318  # apps send traces here
+</code></pre>
+<p>The number <code>4318</code> here and in link 3 must be the same.</p>
+<h3>Link 5. Grafana asks both</h3>
+<p>From <code>config/grafana/provisioning/datasources/datasources.yml</code>, line 3:</p>
+<pre><code class="language-yaml">datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://127.0.0.1:9090
+    isDefault: true
+    jsonData:
+      timeInterval: 5s
+  - name: Tempo
+    uid: tempo
+    type: tempo
+    access: proxy
+    url: http://127.0.0.1:3200
+</code></pre>
+<h2>The .bat files, explained</h2>
+<p>Now you have done by hand what they do. Each <code>.bat</code> only starts a PowerShell or Python script.</p>
+<h3>start.bat</h3>
+<p><strong>File:</strong> <code>start.bat</code></p>
+<pre><code class="language-bat">@echo off
+powershell -NoProfile -ExecutionPolicy Bypass -File &quot;%~dp0scripts\start.ps1&quot; %*
+if &quot;%~1&quot;==&quot;&quot; pause
+</code></pre>
+<p><code>%*</code> passes on what you type after it, so <code>start.bat grafana</code> starts one program. <code>if "%~1"=="" pause</code> keeps the window open when you double-click.</p>
+<p>The list of programs is in one file. <code>Exe</code> and <code>Args</code> are the commands you typed in step 4; <code>Ready</code> is the link you checked.</p>
+<p>From <code>scripts/services.ps1</code>, line 2:</p>
+<pre><code class="language-powershell">$Services = @(
+  @{ Name='tempo';      Exe='tools\tempo\tempo.exe';           Args='-config.file=config/tempo/tempo.yaml'; Ready='http://127.0.0.1:3200/ready' }
+  @{ Name='prometheus'; Exe='tools\prometheus\prometheus.exe'; Args='--config.file=config/prometheus/prometheus.yml --storage.tsdb.path=data/prometheus --storage.tsdb.retention.time=7d --web.listen-address=127.0.0.1:9090 --web.enable-lifecycle'; Ready='http://127.0.0.1:9090/-/ready' }
+  @{ Name='grafana';    Exe='tools\grafana\bin\grafana.exe';   Args='server --homepath tools/grafana --config config/grafana/grafana.ini'; Ready='http://127.0.0.1:3000/api/health' }
+  @{ Name='practice';   Exe='.venv\Scripts\python.exe';       Args='practice/meter.py'; Ready='http://127.0.0.1:8010/metrics' }
+  @{ Name='assistant';     Exe='.venv\Scripts\python.exe'; Args='sample/assistant/app.py'; Ready='http://127.0.0.1:8000/health' }
+  @{ Name='order-service'; Exe='tools\jdk\bin\java.exe';   Args='-jar sample/order-service/target/order-service.jar'; Ready='http://127.0.0.1:8081/actuator/health' }
+)
+</code></pre>
+<p>The script starts each one without a window, saves its process number, and waits for the <code>Ready</code> link:</p>
+<p>From <code>scripts/start.ps1</code>, line 13:</p>
+<pre><code class="language-powershell">    $p = Start-Process $exe -ArgumentList $s.Args -WorkingDirectory $Root -WindowStyle Hidden -PassThru `
+        -RedirectStandardOutput &quot;$LogDir\$name.out.log&quot; -RedirectStandardError &quot;$LogDir\$name.log&quot;
+    Set-Content (Join-Path $RunDir &quot;$name.pid&quot;) $p.Id
+
+    $limit = (Get-Date).AddSeconds(90)
+    while (-not (Test-Url $s.Ready) -and -not $p.HasExited -and (Get-Date) -lt $limit) { Start-Sleep -Seconds 1 }
+    if (Test-Url $s.Ready) { Write-Host &quot;STARTED  $name&quot; }
+    else { Write-Host &quot;NOT OK   $name did not answer. Read logs\$name.log&quot; }
+</code></pre>
+<p>So the output of each program goes to the folder <code>logs\</code>, not to a window.</p>
+<h3>stop.bat</h3>
+<p>It runs <code>scripts/stop.ps1</code>, which reads the saved process numbers and ends only those processes:</p>
+<p>From <code>scripts/stop.ps1</code>, line 4:</p>
+<pre><code class="language-powershell">foreach ($s in Select-Services $args) {
+    $p = Get-OurProcess $s.Name
+    if ($p) {
+        &amp; taskkill.exe /PID $p.Id /T /F | Out-Null
+        Write-Host &quot;STOPPED  $($s.Name)&quot;
+    } else { Write-Host &quot;-        $($s.Name) was not running&quot; }
+    Remove-Item (Join-Path $RunDir &quot;$($s.Name).pid&quot;) -ErrorAction SilentlyContinue
+</code></pre>
+<h3>check.bat</h3>
+<p>It opens each <code>Ready</code> link and prints OK or NOT OK:</p>
+<p>From <code>scripts/check.ps1</code>, line 3:</p>
+<pre><code class="language-powershell">foreach ($s in $Services) {
+    if (Test-Url $s.Ready) { Write-Host &quot;OK       $($s.Name)&quot; -ForegroundColor Green }
+    else { Write-Host &quot;NOT OK   $($s.Name): run start.bat, then read logs\$($s.Name).log&quot; -ForegroundColor Red }
+</code></pre>
+<h3>traffic.bat</h3>
+<p><strong>File:</strong> <code>traffic.bat</code></p>
+<pre><code class="language-bat">@echo off
+&quot;%~dp0.venv\Scripts\python.exe&quot; &quot;%~dp0scripts\traffic.py&quot; %*
+</code></pre>
+<p>It is the command of step 8.</p>
+<h2>6. Common mistakes</h2>
+<table>
+<thead>
+<tr>
+<th>Mistake</th>
+<th>Symptom</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Typing commands in the wrong folder</td>
+<td><code>is not recognized</code> or <code>file not found</code></td>
+</tr>
+<tr>
+<td>Closing the window of a program</td>
+<td>It stops; its target shows DOWN</td>
+</tr>
+<tr>
+<td>Running <code>start.bat</code> while programs run by hand</td>
+<td>"another program already uses its port"</td>
+</tr>
+<tr>
+<td>Skipping step 3</td>
+<td>Grafana stops with "failed to create SQLite database file"</td>
+</tr>
+<tr>
+<td>Looking for a trace at once</td>
+<td>Nothing found; wait up to a minute</td>
+</tr>
+</tbody>
+</table>
+<h2>7. Production issues and design notes</h2>
+<ul>
+<li>These settings listen on <code>127.0.0.1</code>, so only your laptop can open them. On a server, never open these ports to the internet.</li>
+<li><code>admin</code> / <code>admin</code> is for a laptop only.</li>
+<li>A real system starts these with a service manager, Docker or Kubernetes, not with terminal windows. The settings stay much the same.</li>
+</ul>
+<h2>8. Architect lens</h2>
+<p>The app does not depend on the tools to work. Stop Tempo and the shop still answers; you only lose traces. Keep it that way: monitoring must never break the product.</p>
+<h2>9. Self-check quiz</h2>
+<ol>
+<li>Which port receives traces?</li>
+<li>Who starts the conversation for metrics?</li>
+<li>Where does Grafana keep the measurements?</li>
+<li>A target shows DOWN. Name two things to check.</li>
+</ol>
+<details><summary>Answers</summary>
+
+1. 4318.
+2. Prometheus: it visits the program.
+3. Nowhere. It asks Prometheus and Tempo.
+4. Is the program running; are the port and path in `prometheus.yml` right.
+
+</details>
+
+<h2>10. Interview Q&amp;A</h2>
+<ul>
+<li><strong>"Why three tools?"</strong> Metrics say what and how often, traces say where the time went, and Grafana shows both in one place.</li>
+<li><strong>"Pull or push?"</strong> Prometheus pulls metrics; the apps push traces to Tempo.</li>
+<li><strong>"What happens if monitoring is down?"</strong> The application keeps working; data for that time is missing.</li>
+</ul>
+<h2>11. Recap</h2>
+<p>Six programs, five links, and no mystery files. Stop everything with <strong>Ctrl+C</strong> in each window.</p>
+<p><strong>Next:</strong> lesson 02. You start from an empty folder and write the order service yourself, with no monitoring yet.</p>
+</main></body></html>
