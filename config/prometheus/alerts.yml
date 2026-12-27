@@ -1,2 +1,27 @@
-# Alert rules are added with the sample app.
-groups: []
+# Alert rules. "expr" is the question. "for" is how long the answer must stay true before it fires.
+groups:
+  - name: sample-shop
+    rules:
+      - alert: ProgramDown
+        expr: up == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.job }} does not answer"
+          what_to_do: "Run check.bat, then read its log file."
+
+      - alert: ModelErrors
+        expr: sum(rate(assistant_model_calls_total{outcome="error"}[1m])) / sum(rate(assistant_model_calls_total[1m])) > 0.05
+        for: 30s
+        labels: { severity: warning }
+        annotations:
+          summary: "More than 5 of every 100 model calls fail"
+          what_to_do: "Open the AI calls dashboard, then search traces with status=error."
+
+      - alert: SlowAnswers
+        expr: histogram_quantile(0.95, sum by (le) (rate(assistant_answer_seconds_bucket[1m]))) > 3
+        for: 30s
+        labels: { severity: warning }
+        annotations:
+          summary: "The slowest 5 of 100 answers take more than 3 seconds"
+          what_to_do: "Search traces longer than 3 seconds and see which step is long."
