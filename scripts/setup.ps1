@@ -40,7 +40,7 @@ $env:UV_CACHE_DIR = Join-Path $ToolsDir 'uv-cache'
 $uv = Join-Path $ToolsDir 'uv\uv.exe'
 if (-not (Test-Path (Join-Path $Root '.venv\Scripts\python.exe'))) {
     Write-Host 'Download python ...'
-    & $uv venv --python 3.12.11 --managed-python (Join-Path $Root '.venv')
+    & $uv venv --python 3.13.18 --managed-python (Join-Path $Root '.venv')
     if ($LASTEXITCODE -ne 0) { throw 'Could not set up Python. Run setup.bat again.' }
 }
 Write-Host 'OK       python'
