@@ -1,7 +1,7 @@
 """Takes the tutorial's screenshots from the running sample, using Microsoft Edge.
 
 Run from the project folder, with everything started:
-  tools\\uv\\uv.exe run --with playwright scripts\\shots.py 03
+  Code\\demo\\tools\\uv\\uv.exe run --with playwright Tutorial\\tools\\shots.py 03
 """
 import subprocess
 import sys
@@ -14,8 +14,9 @@ import urllib.request
 
 from playwright.sync_api import sync_playwright
 
-ROOT = Path(__file__).resolve().parent.parent
-SHOTS = ROOT / "docs" / "shots"
+REPO = Path(__file__).resolve().parents[2]
+ROOT = REPO / "Code" / "demo"
+SHOTS = REPO / "Tutorial" / "assets" / "shots"
 PROM = "http://127.0.0.1:9090"
 
 
