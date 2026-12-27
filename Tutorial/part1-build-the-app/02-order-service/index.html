@@ -24,7 +24,7 @@
 <tr>
 <td>Project location</td>
 <td><code>COURSE</code> set (lesson 01, step 1)</td>
-<td><code>echo $env:COURSE</code></td>
+<td><code>echo %COURSE%</code></td>
 </tr>
 <tr>
 <td>Port 8081</td>
@@ -33,12 +33,12 @@
 </tr>
 </tbody>
 </table>
-<p>If <code>java -version</code> fails and you completed lesson 01, run these in your terminal:</p>
-<pre><code class="language-powershell">$env:JAVA_HOME = &quot;$env:COURSE\demo\tools\jdk&quot;
-$env:PATH = &quot;$env:JAVA_HOME\bin;$env:PATH&quot;
+<p>If <code>java -version</code> fails and you completed lesson 01, run these in your Command Prompt:</p>
+<pre><code class="language-bat">set &quot;JAVA_HOME=%COURSE%\demo\tools\jdk&quot;
+set &quot;PATH=%JAVA_HOME%\bin;%PATH%&quot;
 </code></pre>
 <p><strong>To create a file</strong>, run <code>notepad</code> with the file path, answer <strong>Yes</strong>, paste the code and save:</p>
-<pre><code class="language-powershell">notepad order-service\pom.xml
+<pre><code class="language-bat">notepad order-service\pom.xml
 </code></pre>
 <h2>Files</h2>
 <table>
@@ -85,17 +85,19 @@ $env:PATH = &quot;$env:JAVA_HOME\bin;$env:PATH&quot;
 <h2>Steps</h2>
 <h3>Step 1. Create the project folder and copy the build tool</h3>
 <p>The Maven wrapper (<code>mvnw</code>) builds Java projects without installing Maven.</p>
-<pre><code class="language-powershell">New-Item -ItemType Directory -Force C:\obs-handson
-cd C:\obs-handson
-$REF = &quot;$env:COURSE\reference\lesson-02&quot;
-Copy-Item &quot;$REF\mvnw.cmd&quot;, &quot;$REF\mvnw&quot;, &quot;$REF\.gitignore&quot; .
-Copy-Item -Recurse &quot;$REF\.mvn&quot; .
-.\mvnw.cmd -v
+<pre><code class="language-bat">mkdir C:\obs-handson
+cd /d C:\obs-handson
+set &quot;REF=%COURSE%\reference\lesson-02&quot;
+copy &quot;%REF%\mvnw.cmd&quot;
+copy &quot;%REF%\mvnw&quot;
+copy &quot;%REF%\.gitignore&quot;
+xcopy &quot;%REF%\.mvn&quot; .mvn\ /E /I
+mvnw.cmd -v
 </code></pre>
 <p><strong>Expected result:</strong> <code>Apache Maven 3.9.16</code> and <code>Java version: 21</code>. The first run downloads Maven.
 <strong>If it fails:</strong> <code>JAVA_HOME</code> error: see Prerequisites.</p>
 <h3>Step 2. Define the libraries</h3>
-<pre><code class="language-powershell">New-Item -ItemType Directory -Force order-service\src\main\java\demo\shop, order-service\src\main\resources
+<pre><code class="language-bat">mkdir order-service\src\main\java\demo\shop order-service\src\main\resources
 </code></pre>
 <p><strong>File:</strong> <code>order-service/pom.xml</code></p>
 <pre><code class="language-xml">&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
@@ -147,7 +149,7 @@ Copy-Item -Recurse &quot;$REF\.mvn&quot; .
 </tbody>
 </table>
 <p><strong>Run:</strong></p>
-<pre><code class="language-powershell">.\mvnw.cmd -q -f order-service\pom.xml validate
+<pre><code class="language-bat">mvnw.cmd -q -f order-service\pom.xml validate
 </code></pre>
 <p><strong>Expected result:</strong> no output.
 <strong>If it fails:</strong> <code>Non-parseable POM</code>: copy the whole file again.</p>
@@ -161,7 +163,7 @@ server.address=127.0.0.1
 spring.datasource.url=jdbc:h2:mem:shop
 </code></pre>
 <p><strong>Run:</strong></p>
-<pre><code class="language-powershell">Select-String server.port order-service\src\main\resources\application.properties
+<pre><code class="language-bat">findstr server.port order-service\src\main\resources\application.properties
 </code></pre>
 <p><strong>Expected result:</strong> a line with <code>server.port=8081</code>.</p>
 <h3>Step 4. Add the tables and sample data</h3>
@@ -175,7 +177,7 @@ insert into orders(item, status) values ('keyboard', 'SHIPPED'), ('mouse', 'DELI
 </code></pre>
 <p>The webcam has stock <code>0</code>. It is used to test "out of stock".</p>
 <p><strong>Run:</strong></p>
-<pre><code class="language-powershell">Get-ChildItem order-service\src\main\resources -Name
+<pre><code class="language-bat">dir /b order-service\src\main\resources
 </code></pre>
 <p><strong>Expected result:</strong> <code>application.properties</code>, <code>data.sql</code>, <code>schema.sql</code>.</p>
 <h3>Step 5. Create the application class</h3>
@@ -193,7 +195,7 @@ public class OrderServiceApplication {
 }
 </code></pre>
 <p><strong>Run:</strong></p>
-<pre><code class="language-powershell">.\mvnw.cmd -q -f order-service\pom.xml compile
+<pre><code class="language-bat">mvnw.cmd -q -f order-service\pom.xml compile
 </code></pre>
 <p><strong>Expected result:</strong> no output. The first run downloads the libraries.
 <strong>If it fails:</strong> check the folder names and the <code>package</code> line.</p>
@@ -303,21 +305,21 @@ public class ShopController {
 </tbody>
 </table>
 <p><strong>Run:</strong></p>
-<pre><code class="language-powershell">.\mvnw.cmd -q -f order-service\pom.xml -DskipTests package
+<pre><code class="language-bat">mvnw.cmd -q -f order-service\pom.xml -DskipTests package
 </code></pre>
 <p><strong>Expected result:</strong> no errors, and <code>order-service\target\order-service.jar</code> exists.
 <strong>If it fails:</strong> <code>cannot find symbol</code>: copy the whole file again.</p>
 <h3>Step 7. Start the service</h3>
-<pre><code class="language-powershell">java -jar order-service\target\order-service.jar
+<pre><code class="language-bat">java -jar order-service\target\order-service.jar
 </code></pre>
 <p><strong>Expected result:</strong> <code>Tomcat started on port 8081</code> and <code>Started OrderServiceApplication</code>.
-<strong>If it fails:</strong> <code>Port 8081 was already in use</code>: stop the demo (lesson 01, step 14). If you used <code>start.bat</code>, run <code>.\stop.bat</code> in <code>Code\demo</code>.</p>
+<strong>If it fails:</strong> <code>Port 8081 was already in use</code>: stop the demo (lesson 01, step 14). If you used <code>start.bat</code>, run <code>stop.bat</code> in <code>Code\demo</code>.</p>
 <h3>Step 8. Call the service</h3>
 <p>In a second terminal:</p>
-<pre><code class="language-powershell">curl.exe -s http://127.0.0.1:8081/orders/1
-curl.exe -s &quot;http://127.0.0.1:8081/products?q=key&quot;
-curl.exe -s http://127.0.0.1:8081/wallet
-curl.exe -s -X POST &quot;http://127.0.0.1:8081/checkout?item=keyboard&quot;
+<pre><code class="language-bat">curl -s http://127.0.0.1:8081/orders/1
+curl -s &quot;http://127.0.0.1:8081/products?q=key&quot;
+curl -s http://127.0.0.1:8081/wallet
+curl -s -X POST &quot;http://127.0.0.1:8081/checkout?item=keyboard&quot;
 </code></pre>
 <p><strong>Expected result</strong> (field order may differ):</p>
 <pre><code class="language-text">{&quot;ID&quot;:1,&quot;ITEM&quot;:&quot;keyboard&quot;,&quot;STATUS&quot;:&quot;SHIPPED&quot;}
@@ -326,9 +328,9 @@ curl.exe -s -X POST &quot;http://127.0.0.1:8081/checkout?item=keyboard&quot;
 {&quot;status&quot;:&quot;PLACED&quot;,&quot;item&quot;:&quot;keyboard&quot;}
 </code></pre>
 <h3>Step 9. Test the failures</h3>
-<pre><code class="language-powershell">curl.exe -s -o NUL -w &quot;%{http_code}`n&quot; http://127.0.0.1:8081/orders/99
-curl.exe -s -o NUL -w &quot;%{http_code}`n&quot; -X POST &quot;http://127.0.0.1:8081/checkout?item=webcam&quot;
-curl.exe -s -o NUL -w &quot;%{http_code}`n&quot; -X POST &quot;http://127.0.0.1:8081/checkout?item=mouse&amp;fail=true&quot;
+<pre><code class="language-bat">curl -s -o NUL -w &quot;%{http_code}\n&quot; http://127.0.0.1:8081/orders/99
+curl -s -o NUL -w &quot;%{http_code}\n&quot; -X POST &quot;http://127.0.0.1:8081/checkout?item=webcam&quot;
+curl -s -o NUL -w &quot;%{http_code}\n&quot; -X POST &quot;http://127.0.0.1:8081/checkout?item=mouse&amp;fail=true&quot;
 </code></pre>
 <p><strong>Expected result:</strong></p>
 <table>
@@ -361,7 +363,7 @@ curl.exe -s -o NUL -w &quot;%{http_code}`n&quot; -X POST &quot;http://127.0.0.1:
 <li>☐ Step 9 returns <code>404</code>, <code>409</code>, <code>402</code></li>
 </ul>
 <p>To compare a file with the reference:</p>
-<pre><code class="language-powershell">fc.exe order-service\pom.xml &quot;$env:COURSE\reference\lesson-02\order-service\pom.xml&quot;
+<pre><code class="language-bat">fc order-service\pom.xml &quot;%COURSE%\reference\lesson-02\order-service\pom.xml&quot;
 </code></pre>
 <p><code>no differences encountered</code> means they match.</p>
 <h2>Adapt to your project</h2>

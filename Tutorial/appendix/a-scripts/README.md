@@ -36,7 +36,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\setup.ps1"
 pause
 ```
 
-`setup.ps1` does the following.
+`setup.ps1` does the following. The commands are the same actions typed in Command Prompt from `Code\demo`.
 
 | # | Action |
 |---|---|
@@ -47,79 +47,46 @@ pause
 | 5 | Installs the Python packages |
 | 6 | Builds the Java service |
 
-From `scripts/setup.ps1`, line 43:
-```powershell
-    & $uv venv --python 3.13.18 --managed-python (Join-Path $Root '.venv')
-```
-From `scripts/setup.ps1`, line 49:
-```powershell
-& $uv pip install --quiet --python (Join-Path $Root '.venv\Scripts\python.exe') -r (Join-Path $Root 'sample\assistant\requirements.txt')
-```
-From `scripts/setup.ps1`, line 56:
-```powershell
-& (Join-Path $ToolsDir 'maven\bin\mvn.cmd') -q -B "-Dmaven.repo.local=$ToolsDir\m2" -f (Join-Path $Root 'sample\order-service\pom.xml') package
+Actions 4 to 6:
+
+```bat
+set "UV_PYTHON_INSTALL_DIR=%CD%\tools\python"
+tools\uv\uv.exe venv --python 3.13.18 --managed-python .venv
+tools\uv\uv.exe pip install -p .venv\Scripts\python.exe -r sample\assistant\requirements.txt
+set "JAVA_HOME=%CD%\tools\jdk"
+tools\maven\bin\mvn.cmd -q -f sample\order-service\pom.xml package
 ```
 
 ## start.bat
 
-`scripts\services.ps1` lists the programs. `Exe` and `Args` are the commands of lesson 01. `Ready` is the address used to test each one.
+`scripts\start.ps1` runs the commands of lesson 01, steps 3 to 9, without opening windows. For each program it:
 
-From `scripts/services.ps1`, line 2:
-```powershell
-$Services = @(
-  @{ Name='tempo';      Exe='tools\tempo\tempo.exe';           Args='-config.file=config/tempo/tempo.yaml'; Ready='http://127.0.0.1:3200/ready' }
-  @{ Name='prometheus'; Exe='tools\prometheus\prometheus.exe'; Args='--config.file=config/prometheus/prometheus.yml --storage.tsdb.path=data/prometheus --storage.tsdb.retention.time=7d --web.listen-address=127.0.0.1:9090 --web.enable-lifecycle'; Ready='http://127.0.0.1:9090/-/ready' }
-  @{ Name='grafana';    Exe='tools\grafana\bin\grafana.exe';   Args='server --homepath tools/grafana --config config/grafana/grafana.ini'; Ready='http://127.0.0.1:3000/api/health' }
-  @{ Name='practice';   Exe='.venv\Scripts\python.exe';       Args='practice/meter.py'; Ready='http://127.0.0.1:8010/metrics' }
-  @{ Name='assistant';     Exe='.venv\Scripts\python.exe'; Args='sample/assistant/app.py'; Ready='http://127.0.0.1:8000/health' }
-  @{ Name='order-service'; Exe='tools\jdk\bin\java.exe';   Args='-jar sample/order-service/target/order-service.jar'; Ready='http://127.0.0.1:8081/actuator/health' }
-)
-```
+1. Saves the process number in `.run\`.
+2. Writes the output to `logs\`.
+3. Waits until the program's address answers.
 
-`start.ps1` starts each program without a window, saves its process number in `.run\`, writes its output to `logs\`, and waits for the `Ready` address.
+To start one program only:
 
-From `scripts/start.ps1`, line 13:
-```powershell
-    $p = Start-Process $exe -ArgumentList $s.Args -WorkingDirectory $Root -WindowStyle Hidden -PassThru `
-        -RedirectStandardOutput "$LogDir\$name.out.log" -RedirectStandardError "$LogDir\$name.log"
-    Set-Content (Join-Path $RunDir "$name.pid") $p.Id
-
-    $limit = (Get-Date).AddSeconds(90)
-    while (-not (Test-Url $s.Ready) -and -not $p.HasExited -and (Get-Date) -lt $limit) { Start-Sleep -Seconds 1 }
-    if (Test-Url $s.Ready) { Write-Host "STARTED  $name" }
-    else { Write-Host "NOT OK   $name did not answer. Read logs\$name.log" }
-```
-
-One program only:
-
-```powershell
-.\start.bat grafana
+```bat
+start.bat grafana
 ```
 
 ## stop.bat
 
 Stops the processes recorded in `.run\`. Programs started by hand are not recorded: stop them with **Ctrl+C**.
 
-From `scripts/stop.ps1`, line 4:
-```powershell
-foreach ($s in Select-Services $args) {
-    $p = Get-OurProcess $s.Name
-    if ($p) {
-        & taskkill.exe /PID $p.Id /T /F | Out-Null
-        Write-Host "STOPPED  $($s.Name)"
-    } else { Write-Host "-        $($s.Name) was not running" }
-    Remove-Item (Join-Path $RunDir "$($s.Name).pid") -ErrorAction SilentlyContinue
+To stop one program only:
+
+```bat
+stop.bat grafana
 ```
 
 ## check.bat
 
-Prints `OK` or `NOT OK` for each program.
+Prints `OK` or `NOT OK` for each program. By hand, for one program:
 
-From `scripts/check.ps1`, line 3:
-```powershell
-foreach ($s in $Services) {
-    if (Test-Url $s.Ready) { Write-Host "OK       $($s.Name)" -ForegroundColor Green }
-    else { Write-Host "NOT OK   $($s.Name): run start.bat, then read logs\$($s.Name).log" -ForegroundColor Red }
+```bat
+curl http://127.0.0.1:9090/-/ready
 ```
 
 ## traffic.bat
@@ -132,6 +99,6 @@ foreach ($s in $Services) {
 
 Runs for 180 seconds. To run for 10 minutes:
 
-```powershell
-.\traffic.bat 600
+```bat
+traffic.bat 600
 ```

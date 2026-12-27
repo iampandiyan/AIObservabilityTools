@@ -9,19 +9,19 @@
 | Item | Requirement | Check |
 |---|---|---|
 | Java | Version 21 | `java -version` |
-| Project location | `COURSE` set (lesson 01, step 1) | `echo $env:COURSE` |
+| Project location | `COURSE` set (lesson 01, step 1) | `echo %COURSE%` |
 | Port 8081 | Not in use | The demo from lesson 01 is stopped |
 
-If `java -version` fails and you completed lesson 01, run these in your terminal:
+If `java -version` fails and you completed lesson 01, run these in your Command Prompt:
 
-```powershell
-$env:JAVA_HOME = "$env:COURSE\demo\tools\jdk"
-$env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
+```bat
+set "JAVA_HOME=%COURSE%\demo\tools\jdk"
+set "PATH=%JAVA_HOME%\bin;%PATH%"
 ```
 
 **To create a file**, run `notepad` with the file path, answer **Yes**, paste the code and save:
 
-```powershell
+```bat
 notepad order-service\pom.xml
 ```
 
@@ -42,13 +42,15 @@ notepad order-service\pom.xml
 
 The Maven wrapper (`mvnw`) builds Java projects without installing Maven.
 
-```powershell
-New-Item -ItemType Directory -Force C:\obs-handson
-cd C:\obs-handson
-$REF = "$env:COURSE\reference\lesson-02"
-Copy-Item "$REF\mvnw.cmd", "$REF\mvnw", "$REF\.gitignore" .
-Copy-Item -Recurse "$REF\.mvn" .
-.\mvnw.cmd -v
+```bat
+mkdir C:\obs-handson
+cd /d C:\obs-handson
+set "REF=%COURSE%\reference\lesson-02"
+copy "%REF%\mvnw.cmd"
+copy "%REF%\mvnw"
+copy "%REF%\.gitignore"
+xcopy "%REF%\.mvn" .mvn\ /E /I
+mvnw.cmd -v
 ```
 
 **Expected result:** `Apache Maven 3.9.16` and `Java version: 21`. The first run downloads Maven.
@@ -56,8 +58,8 @@ Copy-Item -Recurse "$REF\.mvn" .
 
 ### Step 2. Define the libraries
 
-```powershell
-New-Item -ItemType Directory -Force order-service\src\main\java\demo\shop, order-service\src\main\resources
+```bat
+mkdir order-service\src\main\java\demo\shop order-service\src\main\resources
 ```
 
 **File:** `order-service/pom.xml`
@@ -97,8 +99,8 @@ New-Item -ItemType Directory -Force order-service\src\main\java\demo\shop, order
 
 **Run:**
 
-```powershell
-.\mvnw.cmd -q -f order-service\pom.xml validate
+```bat
+mvnw.cmd -q -f order-service\pom.xml validate
 ```
 
 **Expected result:** no output.
@@ -118,8 +120,8 @@ spring.datasource.url=jdbc:h2:mem:shop
 
 **Run:**
 
-```powershell
-Select-String server.port order-service\src\main\resources\application.properties
+```bat
+findstr server.port order-service\src\main\resources\application.properties
 ```
 
 **Expected result:** a line with `server.port=8081`.
@@ -142,8 +144,8 @@ The webcam has stock `0`. It is used to test "out of stock".
 
 **Run:**
 
-```powershell
-Get-ChildItem order-service\src\main\resources -Name
+```bat
+dir /b order-service\src\main\resources
 ```
 
 **Expected result:** `application.properties`, `data.sql`, `schema.sql`.
@@ -167,8 +169,8 @@ public class OrderServiceApplication {
 
 **Run:**
 
-```powershell
-.\mvnw.cmd -q -f order-service\pom.xml compile
+```bat
+mvnw.cmd -q -f order-service\pom.xml compile
 ```
 
 **Expected result:** no output. The first run downloads the libraries.
@@ -265,8 +267,8 @@ public class ShopController {
 
 **Run:**
 
-```powershell
-.\mvnw.cmd -q -f order-service\pom.xml -DskipTests package
+```bat
+mvnw.cmd -q -f order-service\pom.xml -DskipTests package
 ```
 
 **Expected result:** no errors, and `order-service\target\order-service.jar` exists.
@@ -274,22 +276,22 @@ public class ShopController {
 
 ### Step 7. Start the service
 
-```powershell
+```bat
 java -jar order-service\target\order-service.jar
 ```
 
 **Expected result:** `Tomcat started on port 8081` and `Started OrderServiceApplication`.
-**If it fails:** `Port 8081 was already in use`: stop the demo (lesson 01, step 14). If you used `start.bat`, run `.\stop.bat` in `Code\demo`.
+**If it fails:** `Port 8081 was already in use`: stop the demo (lesson 01, step 14). If you used `start.bat`, run `stop.bat` in `Code\demo`.
 
 ### Step 8. Call the service
 
 In a second terminal:
 
-```powershell
-curl.exe -s http://127.0.0.1:8081/orders/1
-curl.exe -s "http://127.0.0.1:8081/products?q=key"
-curl.exe -s http://127.0.0.1:8081/wallet
-curl.exe -s -X POST "http://127.0.0.1:8081/checkout?item=keyboard"
+```bat
+curl -s http://127.0.0.1:8081/orders/1
+curl -s "http://127.0.0.1:8081/products?q=key"
+curl -s http://127.0.0.1:8081/wallet
+curl -s -X POST "http://127.0.0.1:8081/checkout?item=keyboard"
 ```
 
 **Expected result** (field order may differ):
@@ -303,10 +305,10 @@ curl.exe -s -X POST "http://127.0.0.1:8081/checkout?item=keyboard"
 
 ### Step 9. Test the failures
 
-```powershell
-curl.exe -s -o NUL -w "%{http_code}`n" http://127.0.0.1:8081/orders/99
-curl.exe -s -o NUL -w "%{http_code}`n" -X POST "http://127.0.0.1:8081/checkout?item=webcam"
-curl.exe -s -o NUL -w "%{http_code}`n" -X POST "http://127.0.0.1:8081/checkout?item=mouse&fail=true"
+```bat
+curl -s -o NUL -w "%{http_code}\n" http://127.0.0.1:8081/orders/99
+curl -s -o NUL -w "%{http_code}\n" -X POST "http://127.0.0.1:8081/checkout?item=webcam"
+curl -s -o NUL -w "%{http_code}\n" -X POST "http://127.0.0.1:8081/checkout?item=mouse&fail=true"
 ```
 
 **Expected result:**
@@ -327,8 +329,8 @@ Press **Ctrl+C** in the first terminal to stop the service.
 
 To compare a file with the reference:
 
-```powershell
-fc.exe order-service\pom.xml "$env:COURSE\reference\lesson-02\order-service\pom.xml"
+```bat
+fc order-service\pom.xml "%COURSE%\reference\lesson-02\order-service\pom.xml"
 ```
 
 `no differences encountered` means they match.

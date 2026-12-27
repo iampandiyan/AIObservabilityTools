@@ -1,7 +1,7 @@
-"""Beginner tester: rebuilds a lesson from its README alone, then builds and runs it.
+"""Beginner tester: follows a lesson's README in a real Command Prompt, in a temporary folder.
 
   Code\\demo\\.venv\\Scripts\\python.exe Tutorial\\tools\\check_lesson.py 02
-Needs Java 21 (JAVA_HOME) and nothing on port 8081.
+Needs nothing running on port 8081. Files are written from the README, and its commands are run in order.
 """
 import os
 import re
@@ -10,66 +10,69 @@ import subprocess
 import sys
 import tempfile
 import time
-import urllib.error
 import urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 number = sys.argv[1]
-lesson = next((REPO / "Tutorial").glob(f"part*/{number}-*/README.md"))
+text = next((REPO / "Tutorial").glob(f"part*/{number}-*/README.md")).read_text(encoding="utf-8")
 ref = REPO / "Code" / "reference" / f"lesson-{number}"
-work = Path(tempfile.mkdtemp(prefix=f"lesson{number}-"))
+work = Path(tempfile.mkdtemp(prefix=f"lesson{number}-")).resolve()
 
-# "copy" items, as step 1 of the lesson says
-for name in ("mvnw.cmd", "mvnw", ".gitignore"):
-    shutil.copy(ref / name, work / name)
-shutil.copytree(ref / ".mvn", work / ".mvn")
-
-files = re.findall(r"^\*\*File:\*\* `(.+?)`\n```\w*\n(.*?)\n```", lesson.read_text(encoding="utf-8"), re.S | re.M)
-for rel, body in files:
-    target = work / rel
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(body + "\n", encoding="utf-8")
-
-# every file of the reference must come out of the README, with the same text
-wanted = {p.relative_to(ref).as_posix() for p in (ref / "order-service").rglob("*") if p.is_file() and "target" not in p.parts}
-got = {rel for rel, _ in files}
-problems = [f"missing from README: {f}" for f in wanted - got]
-problems += [f"differs: {f}" for f in wanted & got
-             if (ref / f).read_text(encoding="utf-8").split() != (work / f).read_text(encoding="utf-8").split()]
-
-subprocess.run(["cmd", "/c", str(work / "mvnw.cmd"), "-q", "-f", "order-service\\pom.xml", "-DskipTests", "package"],
-               cwd=work, check=True)
-java = Path(os.environ["JAVA_HOME"]) / "bin" / "java.exe"
-log = open(work / "run.log", "w")
-service = subprocess.Popen([str(java), "-jar", "order-service/target/order-service.jar"], cwd=work, stdout=log, stderr=log)
+env = dict(os.environ, COURSE=str(REPO / "Code"))
+env.pop("NODEFAULTCURRENTDIRECTORYINEXEPATH", None)          # a normal Command Prompt does not set this
+env["JAVA_HOME"] = str(REPO / "Code" / "demo" / "tools" / "jdk")
+env["PATH"] = env["JAVA_HOME"] + "\\bin;" + env["PATH"]
 
 
-def status(path, method="GET"):
+def cmd(commands):
+    """Type the lines into Command Prompt, as a learner would."""
+    typed = f'cd /d "{work}"\n{commands}\nexit\n'.replace("C:\\obs-handson", str(work))
+    done = subprocess.run(["cmd", "/d", "/q", "/k"], input=typed, capture_output=True, text=True, cwd=work, env=env)
+    return done.stdout + done.stderr
+
+
+def answers(path):
     try:
-        return urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8081" + path, method=method), timeout=5).status
-    except urllib.error.HTTPError as e:
-        return e.code
+        urllib.request.urlopen("http://127.0.0.1:8081" + path, timeout=3)
+        return True
     except OSError:
-        return 0
+        return False
 
 
+items = re.findall(r"^(?:\*\*File:\*\* `(.+?)`\n)?```(\w*)\n(.*?)\n```", text, re.S | re.M)
+service, problems, seen, written = None, [], "", []
 try:
-    for _ in range(60):
-        if status("/wallet") == 200:
-            break
-        time.sleep(1)
-    for path, method, want in [("/orders/1", "GET", 200), ("/products?q=key", "GET", 200), ("/wallet", "GET", 200),
-                               ("/checkout?item=keyboard", "POST", 200), ("/orders/99", "GET", 404),
-                               ("/checkout?item=webcam", "POST", 409), ("/checkout?item=mouse&fail=true", "POST", 402)]:
-        have = status(path, method)
-        if have != want:
-            problems.append(f"{method} {path}: expected {want}, got {have}")
+    for rel, language, body in items:
+        if rel:
+            target = work / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(body + "\n", encoding="utf-8")
+            written.append(rel)
+        elif language == "bat" and body.startswith("java -jar"):
+            service = subprocess.Popen(["cmd", "/d", "/c", body], cwd=work, env=env,
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            for _ in range(60):
+                if answers("/wallet"):
+                    break
+                time.sleep(1)
+        elif language == "bat" and not body.startswith("notepad"):
+            out = cmd(body)
+            seen += out
+            for bad in ("is not recognized", "cannot find", "BUILD FAILURE", "[ERROR]", "Invalid number"):
+                if bad in out:
+                    problems.append(f"'{body.splitlines()[0][:50]}' printed: {bad}")
 finally:
-    service.terminate()
-    service.wait()
-    log.close()
+    if service:
+        subprocess.run(["taskkill", "/PID", str(service.pid), "/T", "/F"], capture_output=True)
+
+for expected in ("Apache Maven 3.9.16", "server.port=8081", "schema.sql", '"balance":2400', '"status":"PLACED"',
+                 "404", "409", "402", "no differences encountered"):
+    if expected not in seen:
+        problems.append(f"expected output not seen: {expected}")
+wanted = {p.relative_to(ref).as_posix() for p in (ref / "order-service").rglob("*") if p.is_file() and "target" not in p.parts}
+problems += [f"missing from README: {f}" for f in wanted - set(written)]
 
 shutil.rmtree(work, ignore_errors=True)
-print(f"lesson {number}: {len(files)} files from the README, " + ("PASS" if not problems else "FAIL " + "; ".join(problems)))
+print(f"lesson {number}: {len(written)} files, commands run in cmd: " + ("PASS" if not problems else "FAIL\n " + "\n ".join(problems)))
 sys.exit(bool(problems))

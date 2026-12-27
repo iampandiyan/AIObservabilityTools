@@ -21,7 +21,7 @@
 </tr>
 <tr>
 <td>Terminal</td>
-<td>Windows PowerShell</td>
+<td>Windows Command Prompt (<code>cmd</code>)</td>
 </tr>
 <tr>
 <td>Ports</td>
@@ -110,30 +110,30 @@
 <h2>Steps</h2>
 <h3>Step 1. Set the project location</h3>
 <p>Run once. Replace <code>C:\obs</code> with your project folder.</p>
-<pre><code class="language-powershell">setx COURSE &quot;C:\obs\Code&quot;
+<pre><code class="language-bat">setx COURSE &quot;C:\obs\Code&quot;
 </code></pre>
-<p>Close all PowerShell windows and open a new one.</p>
-<pre><code class="language-powershell">cd $env:COURSE\demo
+<p>Close all Command Prompt windows and open a new one.</p>
+<pre><code class="language-bat">cd /d %COURSE%\demo
 </code></pre>
 <p><strong>Expected result:</strong> the prompt ends with <code>Code\demo&gt;</code>.
-<strong>If it fails:</strong> <code>Cannot find path</code> means the folder in <code>setx</code> is wrong. Run <code>setx</code> again and reopen PowerShell.</p>
+<strong>If it fails:</strong> <code>The system cannot find the path specified</code> means the folder in <code>setx</code> is wrong. Run <code>setx</code> again and reopen Command Prompt.</p>
 <h3>Step 2. Download the tools and build the application</h3>
-<pre><code class="language-powershell">.\setup.bat
+<pre><code class="language-bat">setup.bat
 </code></pre>
 <p><strong>Expected result:</strong> <code>Setup finished.</code> The first run takes about 10 minutes.
 <strong>If it fails:</strong> <code>Download failed</code> or <code>checksum differs</code>: run the command again.
 Script details: <a href="../../appendix/a-scripts/index.html">Appendix A</a>.</p>
 <h3>Step 3. Create the data folders</h3>
-<pre><code class="language-powershell">New-Item -ItemType Directory -Force data\grafana, data\tempo
+<pre><code class="language-bat">mkdir data\grafana data\tempo
 </code></pre>
-<p><strong>Expected result:</strong> two folders are listed.</p>
+<p><strong>Expected result:</strong> no output. <code>already exists</code> is also fine.</p>
 <h3>Step 4. Start Tempo</h3>
-<p>Open a new terminal for each of steps 4 to 9, and run <code>cd $env:COURSE\demo</code> first. Keep each terminal open.</p>
-<pre><code class="language-powershell">.\tools\tempo\tempo.exe -config.file=config/tempo/tempo.yaml
+<p>Open a new Command Prompt for each of steps 4 to 9, and run <code>cd /d %COURSE%\demo</code> first. Keep each window open.</p>
+<pre><code class="language-bat">tools\tempo\tempo.exe -config.file=config/tempo/tempo.yaml
 </code></pre>
 <p><strong>Expected result:</strong> <a href="http://127.0.0.1:3200/ready">http://127.0.0.1:3200/ready</a> shows <code>ready</code> within 30 seconds.</p>
 <h3>Step 5. Start Prometheus</h3>
-<pre><code class="language-powershell">.\tools\prometheus\prometheus.exe --config.file=config/prometheus/prometheus.yml --storage.tsdb.path=data/prometheus --storage.tsdb.retention.time=7d --web.listen-address=127.0.0.1:9090 --web.enable-lifecycle
+<pre><code class="language-bat">tools\prometheus\prometheus.exe --config.file=config/prometheus/prometheus.yml --storage.tsdb.path=data/prometheus --storage.tsdb.retention.time=7d --web.listen-address=127.0.0.1:9090 --web.enable-lifecycle
 </code></pre>
 <table>
 <thead>
@@ -167,23 +167,23 @@ Script details: <a href="../../appendix/a-scripts/index.html">Appendix A</a>.</p
 </table>
 <p><strong>Expected result:</strong> <a href="http://127.0.0.1:9090/targets">http://127.0.0.1:9090/targets</a> opens. Programs not yet started show <strong>DOWN</strong>.</p>
 <h3>Step 6. Start Grafana</h3>
-<pre><code class="language-powershell">.\tools\grafana\bin\grafana.exe server --homepath tools/grafana --config config/grafana/grafana.ini
+<pre><code class="language-bat">tools\grafana\bin\grafana.exe server --homepath tools/grafana --config config/grafana/grafana.ini
 </code></pre>
 <p><strong>Expected result:</strong> <a href="http://127.0.0.1:3000">http://127.0.0.1:3000</a> opens. Sign in with <code>admin</code> / <code>admin</code>.
 <strong>If it fails:</strong> <code>failed to create SQLite database file</code>: do step 3.</p>
 <h3>Step 7. Start the practice meter</h3>
-<pre><code class="language-powershell">.\.venv\Scripts\python.exe practice\meter.py
+<pre><code class="language-bat">.venv\Scripts\python.exe practice\meter.py
 </code></pre>
 <p><strong>Expected result:</strong> <a href="http://127.0.0.1:8010/metrics">http://127.0.0.1:8010/metrics</a> shows lines of names and numbers.</p>
 <h3>Step 8. Start the AI assistant</h3>
-<pre><code class="language-powershell">.\.venv\Scripts\python.exe sample\assistant\app.py
+<pre><code class="language-bat">.venv\Scripts\python.exe sample\assistant\app.py
 </code></pre>
 <p><strong>Expected result:</strong> <a href="http://127.0.0.1:8000">http://127.0.0.1:8000</a> shows the shop.</p>
 <h3>Step 9. Start the order service</h3>
-<pre><code class="language-powershell">.\tools\jdk\bin\java.exe -jar sample\order-service\target\order-service.jar
+<pre><code class="language-bat">tools\jdk\bin\java.exe -jar sample\order-service\target\order-service.jar
 </code></pre>
 <p><strong>Expected result:</strong> <a href="http://127.0.0.1:8081/actuator/health">http://127.0.0.1:8081/actuator/health</a> shows <code>"status":"UP"</code>.
-<strong>If it fails</strong> (steps 4 to 9): <code>port already in use</code> means the program is already running. Press <strong>Ctrl+C</strong> in its terminal, or run <code>.\stop.bat</code> if you started it with <code>start.bat</code>.</p>
+<strong>If it fails</strong> (steps 4 to 9): <code>port already in use</code> means the program is already running. Press <strong>Ctrl+C</strong> in its terminal, or run <code>stop.bat</code> if you started it with <code>start.bat</code>.</p>
 <h3>Step 10. Use the application</h3>
 <p>On <a href="http://127.0.0.1:8000">http://127.0.0.1:8000</a>, click <strong>Where is my order</strong>, <strong>Prompt injection</strong> and <strong>Model error</strong>.</p>
 <p><strong>Expected result:</strong> three lines under <strong>What happened</strong>, marked <code>answered</code>, <code>blocked</code> and <code>error</code>.</p>
@@ -218,7 +218,7 @@ Script details: <a href="../../appendix/a-scripts/index.html">Appendix A</a>.</p
 <p><img alt="One question as a trace" src="images/06-trace.png" /></p>
 <h3>Step 13. Check a dashboard</h3>
 <p>Create sample traffic in a new terminal:</p>
-<pre><code class="language-powershell">.\.venv\Scripts\python.exe scripts\traffic.py 180
+<pre><code class="language-bat">.venv\Scripts\python.exe scripts\traffic.py 180
 </code></pre>
 <p>In Grafana: <strong>Dashboards &gt; Sample shop &gt; Support assistant</strong>.</p>
 <p><strong>Expected result:</strong> the graphs show data.</p>

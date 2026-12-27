@@ -26,7 +26,7 @@ The scripts run the same commands as lesson 01. All are in `Code\demo`.
 
 {{file:demo:setup.bat}}
 
-`setup.ps1` does the following.
+`setup.ps1` does the following. The commands are the same actions typed in Command Prompt from `Code\demo`.
 
 | # | Action |
 |---|---|
@@ -37,37 +37,47 @@ The scripts run the same commands as lesson 01. All are in `Code\demo`.
 | 5 | Installs the Python packages |
 | 6 | Builds the Java service |
 
-{{lines:demo:scripts/setup.ps1|& $uv venv|& $uv venv}}
-{{lines:demo:scripts/setup.ps1|& $uv pip install|& $uv pip install}}
-{{lines:demo:scripts/setup.ps1|'maven\bin\mvn.cmd'|'maven\bin\mvn.cmd'}}
+Actions 4 to 6:
+
+```bat
+set "UV_PYTHON_INSTALL_DIR=%CD%\tools\python"
+tools\uv\uv.exe venv --python 3.13.18 --managed-python .venv
+tools\uv\uv.exe pip install -p .venv\Scripts\python.exe -r sample\assistant\requirements.txt
+set "JAVA_HOME=%CD%\tools\jdk"
+tools\maven\bin\mvn.cmd -q -f sample\order-service\pom.xml package
+```
 
 ## start.bat
 
-`scripts\services.ps1` lists the programs. `Exe` and `Args` are the commands of lesson 01. `Ready` is the address used to test each one.
+`scripts\start.ps1` runs the commands of lesson 01, steps 3 to 9, without opening windows. For each program it:
 
-{{lines:demo:scripts/services.ps1|$Services = @(|)}}
+1. Saves the process number in `.run\`.
+2. Writes the output to `logs\`.
+3. Waits until the program's address answers.
 
-`start.ps1` starts each program without a window, saves its process number in `.run\`, writes its output to `logs\`, and waits for the `Ready` address.
+To start one program only:
 
-{{lines:demo:scripts/start.ps1|$p = Start-Process|else { Write-Host "NOT OK}}
-
-One program only:
-
-```powershell
-.\start.bat grafana
+```bat
+start.bat grafana
 ```
 
 ## stop.bat
 
 Stops the processes recorded in `.run\`. Programs started by hand are not recorded: stop them with **Ctrl+C**.
 
-{{lines:demo:scripts/stop.ps1|foreach ($s in Select-Services|Remove-Item}}
+To stop one program only:
+
+```bat
+stop.bat grafana
+```
 
 ## check.bat
 
-Prints `OK` or `NOT OK` for each program.
+Prints `OK` or `NOT OK` for each program. By hand, for one program:
 
-{{lines:demo:scripts/check.ps1|foreach ($s in $Services)|Write-Host "NOT OK}}
+```bat
+curl http://127.0.0.1:9090/-/ready
+```
 
 ## traffic.bat
 
@@ -75,6 +85,6 @@ Prints `OK` or `NOT OK` for each program.
 
 Runs for 180 seconds. To run for 10 minutes:
 
-```powershell
-.\traffic.bat 600
+```bat
+traffic.bat 600
 ```

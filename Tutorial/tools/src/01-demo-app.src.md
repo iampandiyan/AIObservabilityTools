@@ -9,7 +9,7 @@
 | Item | Requirement |
 |---|---|
 | Project folder | Copied to your laptop, on a short path such as `C:\obs` |
-| Terminal | Windows PowerShell |
+| Terminal | Windows Command Prompt (`cmd`) |
 | Ports | 3000, 3200, 4318, 8000, 8010, 8081 and 9090 not in use |
 | Internet | Needed for step 2 |
 
@@ -42,23 +42,23 @@ Request flow for one question:
 
 Run once. Replace `C:\obs` with your project folder.
 
-```powershell
+```bat
 setx COURSE "C:\obs\Code"
 ```
 
-Close all PowerShell windows and open a new one.
+Close all Command Prompt windows and open a new one.
 
-```powershell
-cd $env:COURSE\demo
+```bat
+cd /d %COURSE%\demo
 ```
 
 **Expected result:** the prompt ends with `Code\demo>`.
-**If it fails:** `Cannot find path` means the folder in `setx` is wrong. Run `setx` again and reopen PowerShell.
+**If it fails:** `The system cannot find the path specified` means the folder in `setx` is wrong. Run `setx` again and reopen Command Prompt.
 
 ### Step 2. Download the tools and build the application
 
-```powershell
-.\setup.bat
+```bat
+setup.bat
 ```
 
 **Expected result:** `Setup finished.` The first run takes about 10 minutes.
@@ -67,26 +67,26 @@ Script details: [Appendix A](../../appendix/a-scripts/index.html).
 
 ### Step 3. Create the data folders
 
-```powershell
-New-Item -ItemType Directory -Force data\grafana, data\tempo
+```bat
+mkdir data\grafana data\tempo
 ```
 
-**Expected result:** two folders are listed.
+**Expected result:** no output. `already exists` is also fine.
 
 ### Step 4. Start Tempo
 
-Open a new terminal for each of steps 4 to 9, and run `cd $env:COURSE\demo` first. Keep each terminal open.
+Open a new Command Prompt for each of steps 4 to 9, and run `cd /d %COURSE%\demo` first. Keep each window open.
 
-```powershell
-.\tools\tempo\tempo.exe -config.file=config/tempo/tempo.yaml
+```bat
+tools\tempo\tempo.exe -config.file=config/tempo/tempo.yaml
 ```
 
 **Expected result:** <http://127.0.0.1:3200/ready> shows `ready` within 30 seconds.
 
 ### Step 5. Start Prometheus
 
-```powershell
-.\tools\prometheus\prometheus.exe --config.file=config/prometheus/prometheus.yml --storage.tsdb.path=data/prometheus --storage.tsdb.retention.time=7d --web.listen-address=127.0.0.1:9090 --web.enable-lifecycle
+```bat
+tools\prometheus\prometheus.exe --config.file=config/prometheus/prometheus.yml --storage.tsdb.path=data/prometheus --storage.tsdb.retention.time=7d --web.listen-address=127.0.0.1:9090 --web.enable-lifecycle
 ```
 
 | Option | Purpose |
@@ -101,8 +101,8 @@ Open a new terminal for each of steps 4 to 9, and run `cd $env:COURSE\demo` firs
 
 ### Step 6. Start Grafana
 
-```powershell
-.\tools\grafana\bin\grafana.exe server --homepath tools/grafana --config config/grafana/grafana.ini
+```bat
+tools\grafana\bin\grafana.exe server --homepath tools/grafana --config config/grafana/grafana.ini
 ```
 
 **Expected result:** <http://127.0.0.1:3000> opens. Sign in with `admin` / `admin`.
@@ -110,28 +110,28 @@ Open a new terminal for each of steps 4 to 9, and run `cd $env:COURSE\demo` firs
 
 ### Step 7. Start the practice meter
 
-```powershell
-.\.venv\Scripts\python.exe practice\meter.py
+```bat
+.venv\Scripts\python.exe practice\meter.py
 ```
 
 **Expected result:** <http://127.0.0.1:8010/metrics> shows lines of names and numbers.
 
 ### Step 8. Start the AI assistant
 
-```powershell
-.\.venv\Scripts\python.exe sample\assistant\app.py
+```bat
+.venv\Scripts\python.exe sample\assistant\app.py
 ```
 
 **Expected result:** <http://127.0.0.1:8000> shows the shop.
 
 ### Step 9. Start the order service
 
-```powershell
-.\tools\jdk\bin\java.exe -jar sample\order-service\target\order-service.jar
+```bat
+tools\jdk\bin\java.exe -jar sample\order-service\target\order-service.jar
 ```
 
 **Expected result:** <http://127.0.0.1:8081/actuator/health> shows `"status":"UP"`.
-**If it fails** (steps 4 to 9): `port already in use` means the program is already running. Press **Ctrl+C** in its terminal, or run `.\stop.bat` if you started it with `start.bat`.
+**If it fails** (steps 4 to 9): `port already in use` means the program is already running. Press **Ctrl+C** in its terminal, or run `stop.bat` if you started it with `start.bat`.
 
 ### Step 10. Use the application
 
@@ -169,8 +169,8 @@ In Grafana: **Explore > Tempo > TraceQL**. Run this query, then click a trace ID
 
 Create sample traffic in a new terminal:
 
-```powershell
-.\.venv\Scripts\python.exe scripts\traffic.py 180
+```bat
+.venv\Scripts\python.exe scripts\traffic.py 180
 ```
 
 In Grafana: **Dashboards > Sample shop > Support assistant**.

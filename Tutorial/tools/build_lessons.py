@@ -93,6 +93,8 @@ def build(page):
         text = re.sub(r"\{\{lines:([\w-]+):(.+?)\}\}", some_lines, text)
         prose = re.sub(r"```.*?```", "", text, flags=re.S).lower()
         found = [word for word in BANNED if word in prose]
+        # Learners type in Command Prompt, not PowerShell
+        found += [w for w in ("```powershell", "$env:", "curl.exe", "new-item", "get-childitem", "select-string") if w in text.lower()]
         if found:
             raise SystemExit(f"{key}: remove this wording: {found}")
         folder = TUTORIAL / folder_name
