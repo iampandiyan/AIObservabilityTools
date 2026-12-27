@@ -227,10 +227,10 @@ Python:
 
 ## Verify
 
-- [ ] All six programs started from your own commands
-- [ ] `up` shows `1` for every program
-- [ ] One trace opened in Grafana
-- [ ] One dashboard showing data
+- ☐ All six programs started from your own commands
+- ☐ `up` shows `1` for every program
+- ☐ One trace opened in Grafana
+- ☐ One dashboard showing data
 
 ## Adapt to your project
 

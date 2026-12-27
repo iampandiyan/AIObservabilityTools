@@ -356,9 +356,9 @@ curl.exe -s -o NUL -w &quot;%{http_code}`n&quot; -X POST &quot;http://127.0.0.1:
 <p>Press <strong>Ctrl+C</strong> in the first terminal to stop the service.</p>
 <h2>Verify</h2>
 <ul>
-<li>[ ] The build finishes without errors</li>
-<li>[ ] The four calls in step 8 return data</li>
-<li>[ ] Step 9 returns <code>404</code>, <code>409</code>, <code>402</code></li>
+<li>☐ The build finishes without errors</li>
+<li>☐ The four calls in step 8 return data</li>
+<li>☐ Step 9 returns <code>404</code>, <code>409</code>, <code>402</code></li>
 </ul>
 <p>To compare a file with the reference:</p>
 <pre><code class="language-powershell">fc.exe order-service\pom.xml &quot;$env:COURSE\reference\lesson-02\order-service\pom.xml&quot;

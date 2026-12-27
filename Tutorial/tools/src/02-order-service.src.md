@@ -187,9 +187,9 @@ Press **Ctrl+C** in the first terminal to stop the service.
 
 ## Verify
 
-- [ ] The build finishes without errors
-- [ ] The four calls in step 8 return data
-- [ ] Step 9 returns `404`, `409`, `402`
+- ☐ The build finishes without errors
+- ☐ The four calls in step 8 return data
+- ☐ Step 9 returns `404`, `409`, `402`
 
 To compare a file with the reference:
 
